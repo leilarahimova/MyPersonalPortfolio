@@ -489,13 +489,11 @@ body.world-arriving .site-footer {
 .portrait-arch img {
   position: relative;
   z-index: 3;
-  width: 96%;
-  height: 72%;
-  object-fit: cover;
-  object-position: 92% 52%;
+  width: 84%;
+  height: 78%;
+  object-fit: contain;
+  object-position: center bottom;
   mix-blend-mode: multiply;
-  border-radius: 220px 220px 20px 20px;
-  transform: scale(1.08);
 }
 
 .portrait-note {
@@ -668,7 +666,7 @@ body.world-arriving .site-footer {
   border-radius: 50%;
   background: white;
 }
-.maze-hamster img { width: 100%; height: 100%; object-fit: cover; object-position: 88% 55%; mix-blend-mode: multiply; }
+.maze-hamster img { width: 100%; height: 100%; object-fit: contain; object-position: center; mix-blend-mode: multiply; }
 .maze-status { min-height: 24px; margin: 18px 0 0; text-align: center; color: #776b5e; font-weight: 700; }
 
 .about-details {
@@ -717,7 +715,7 @@ body.world-arriving .site-footer {
 .mockup-content p { width: 42%; height: 5px; border-radius: 4px; background: #dfd4c4; }
 .mockup-content button { border: 0; border-radius: 20px; background: var(--brown); color: white; padding: 7px 11px; font-size: .55rem; }
 .mockup-avatar { position: absolute; right: 5%; bottom: -15%; width: 42%; height: 74%; overflow: hidden; border-radius: 100px 100px 0 0; background: #f0dfbe; }
-.mockup-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 90% 55%; mix-blend-mode: multiply; }
+.mockup-avatar img { width: 100%; height: 100%; object-fit: contain; object-position: center; mix-blend-mode: multiply; }
 
 .project-visual-code { background: linear-gradient(145deg, #8d927f, #5d6455); }
 .code-window { width: 78%; min-height: 260px; overflow: hidden; border-radius: 12px; background: #302d29; box-shadow: 0 22px 45px rgba(38,35,31,.24); }
