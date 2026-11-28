@@ -12,13 +12,11 @@
   const launcher = document.getElementById("wheelLauncher");
   if (!launcher) return;
 
-  const labelPoints = {
-    home: [50, 27],
-    projects: [71.9, 42.9],
-    memories: [63.5, 68.6],
-    hamster: [36.5, 68.6],
-    about: [28.1, 42.9]
-  };
+  // Keep labels near the inner edge of each wedge to leave the running track clear.
+  const labelPoints = Object.fromEntries(destinations.map((destination) => {
+    const [x, y] = pointOnWheel(destination.slot, 68);
+    return [destination.key, [Number(x) / 4, Number(y) / 4]];
+  }));
 
   function currentDestination() {
     const file = window.location.pathname.split("/").pop() || "index.html";
@@ -34,7 +32,7 @@
   }
 
   function sectorPath(slot) {
-    const radius = 136;
+    const radius = 126;
     const [startX, startY] = pointOnWheel(slot - 36, radius);
     const [endX, endY] = pointOnWheel(slot + 36, radius);
     return `M 200 200 L ${startX} ${startY} A ${radius} ${radius} 0 0 1 ${endX} ${endY} Z`;
@@ -75,11 +73,11 @@
                   <stop offset="100%" stop-color="#c99550"></stop>
                 </radialGradient>
               </defs>
-              <circle class="wheel-surface" cx="200" cy="200" r="137"></circle>
+              <circle class="wheel-surface" cx="200" cy="200" r="126"></circle>
               ${sectorMarkup}
-              <circle class="wheel-running-track" cx="200" cy="200" r="147"></circle>
-              <circle class="wheel-running-track-highlight" cx="200" cy="200" r="147"></circle>
-              <circle class="wheel-inner-track" cx="200" cy="200" r="137"></circle>
+              <circle class="wheel-running-track" cx="200" cy="200" r="129"></circle>
+              <circle class="wheel-running-track-highlight" cx="200" cy="200" r="129"></circle>
+              <circle class="wheel-inner-track" cx="200" cy="200" r="126"></circle>
             </svg>
           </div>
           <div class="wheel-hamster-layer" id="wheelHamsterLayer" aria-hidden="true">
@@ -125,6 +123,8 @@
   let animationToken = 0;
   let isAnimating = false;
   let isNavigating = false;
+  let stridePhase = 0;
+  let previousStrideAngle = wheelAngle;
 
   function normalizeAngle(angle) {
     return ((angle % 360) + 360) % 360;
@@ -142,6 +142,14 @@
   }
 
   function updateWheel(angle) {
+    if (isAnimating) {
+      stridePhase += Math.abs(angle - previousStrideAngle) * Math.PI / 7.2;
+      hamster.style.setProperty("--run-bob", `${Math.sin(stridePhase) * 1.5}px`);
+    } else {
+      stridePhase = 0;
+      hamster.style.setProperty("--run-bob", "0px");
+    }
+    previousStrideAngle = angle;
     wheelAngle = angle;
     wheelAssembly.style.transform = `rotate(${angle}deg)`;
     hamsterLayer.style.transform = `rotate(${-angle}deg)`;
@@ -182,7 +190,6 @@
     isAnimating = false;
     animationToken += 1;
     window.cancelAnimationFrame(animationFrame);
-    hamster.classList.remove("is-running");
     dialog.classList.remove("is-spinning");
     updateWheel(targetAngle(currentPage));
     status.textContent = "The highlighted room is where you are now.";
@@ -218,45 +225,27 @@
 
     isAnimating = true;
     dialog.classList.add("is-spinning");
-    hamster.classList.add("is-running");
+    previousStrideAngle = initialAngle;
+    stridePhase = 0;
     status.textContent = `The wheel is turning toward ${destination.label}.`;
 
-    const direction = Math.sign(delta);
-    const overshoot = direction * Math.min(2.2, Math.abs(delta) * .014);
-    const cruiseAngle = targetAngle(destination) + overshoot;
-    const cruiseDelta = cruiseAngle - initialAngle;
-    const cruiseDuration = 520 + Math.min(440, Math.abs(delta) * 2.4);
-    const settleDuration = 180;
+    const duration = 950 + Math.min(600, Math.abs(delta) * 2.8);
     let startTime = null;
 
     function animate(timestamp) {
       if (token !== animationToken) return;
       if (startTime === null) startTime = timestamp;
-      const elapsed = timestamp - startTime;
-      let angle;
-      let angularVelocity;
+      const progress = Math.min(1, (timestamp - startTime) / duration);
+      const eased = progress * progress * progress * (progress * (progress * 6 - 15) + 10);
+      const angle = initialAngle + delta * eased;
 
-      if (elapsed < cruiseDuration) {
-        const progress = elapsed / cruiseDuration;
-        const eased = .5 - .5 * Math.cos(Math.PI * progress);
-        angle = initialAngle + cruiseDelta * eased;
-        angularVelocity = cruiseDelta * Math.PI * .5 * Math.sin(Math.PI * progress) / cruiseDuration;
-      } else if (elapsed < cruiseDuration + settleDuration) {
-        const progress = (elapsed - cruiseDuration) / settleDuration;
-        const eased = .5 - .5 * Math.cos(Math.PI * progress);
-        angle = cruiseAngle + (targetAngle(destination) - cruiseAngle) * eased;
-        angularVelocity = (targetAngle(destination) - cruiseAngle) * Math.PI * .5 * Math.sin(Math.PI * progress) / settleDuration;
-      } else {
+      if (progress === 1) {
         updateWheel(targetAngle(destination));
-        hamster.style.setProperty("--stride-duration", ".62s");
         completeTurn(destination);
         return;
       }
 
       updateWheel(angle);
-      const peakVelocity = Math.max(.001, Math.abs(cruiseDelta) * Math.PI * .5 / cruiseDuration);
-      const speed = Math.min(1, Math.abs(angularVelocity) / peakVelocity);
-      hamster.style.setProperty("--stride-duration", `${.62 - speed * .45}s`);
       animationFrame = window.requestAnimationFrame(animate);
     }
 
@@ -266,7 +255,7 @@
   function completeTurn(destination) {
     isAnimating = false;
     isNavigating = true;
-    hamster.classList.remove("is-running");
+    hamster.style.setProperty("--run-bob", "0px");
     dialog.classList.remove("is-spinning");
     status.textContent = `${destination.label} is beneath the hamster. Following the wheel into this room.`;
     window.setTimeout(() => startRoomTransition(destination), reducedMotion.matches ? 0 : 170);
