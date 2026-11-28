@@ -222,7 +222,7 @@
   will-change: transform;
 }
 
-.wheel-rotor { position: absolute; inset: 0; }
+.wheel-rotor { position: absolute; z-index: 1; inset: 0; }
 
 .wheel-face {
   position: absolute;
@@ -249,6 +249,18 @@
   filter: drop-shadow(0 0 5px rgba(201,149,80,.34));
 }
 
+.wheel-running-track {
+  fill: none;
+  stroke: #b9936e;
+  stroke-width: 22;
+}
+
+.wheel-running-track-highlight {
+  fill: none;
+  stroke: rgba(255, 246, 226, .78);
+  stroke-width: 2;
+}
+
 .wheel-inner-track {
   fill: none;
   stroke: rgba(112, 80, 54, .38);
@@ -257,12 +269,32 @@
 
 .wheel-rim {
   position: absolute;
+  z-index: 3;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
   pointer-events: none;
   filter: drop-shadow(0 7px 5px rgba(82,58,38,.14));
+}
+
+.wheel-hamster-layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.wheel-contact-shadow {
+  position: absolute;
+  left: 50%;
+  top: 89%;
+  width: 25%;
+  height: 4%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(76,56,39,.2), transparent 72%);
 }
 
 .wheel-label-orbit {
@@ -280,6 +312,7 @@
   justify-content: center;
   pointer-events: auto;
   text-decoration: none;
+  transform: translate(-50%, -50%);
   white-space: nowrap;
 }
 
@@ -330,10 +363,10 @@
 
 .wheel-hamster {
   position: absolute;
-  z-index: 6;
+  z-index: 1;
   left: 50%;
-  top: 86%;
-  width: 40%;
+  top: 80%;
+  width: 30%;
   height: auto;
   max-height: 25%;
   object-fit: contain;
@@ -481,7 +514,7 @@ body.wheel-room-arriving { animation: wheelRoomArrive .5s cubic-bezier(.22,.7,.2
   .wheel-stage { width: min(100%, 380px); }
   .wheel-label { min-height: 34px; }
   .wheel-label__text { padding: 6px 9px; font-size: .8rem; }
-  .wheel-hamster { width: 39%; }
+  .wheel-hamster { width: 30%; }
   .hamster-profile { grid-template-columns: 1fr; gap: 32px; padding-bottom: 60px; }
   .hamster-profile__art { min-height: 300px; }
   .hamster-profile__art img { max-height: 230px; }

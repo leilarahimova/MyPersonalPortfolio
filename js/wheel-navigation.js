@@ -13,11 +13,11 @@
   if (!launcher) return;
 
   const labelPoints = {
-    home: [50, 25],
-    projects: [72.8, 42.6],
-    memories: [64.1, 69.4],
-    hamster: [35.9, 69.4],
-    about: [27.2, 42.6]
+    home: [50, 27],
+    projects: [71.9, 42.9],
+    memories: [63.5, 68.6],
+    hamster: [36.5, 68.6],
+    about: [28.1, 42.9]
   };
 
   function currentDestination() {
@@ -77,10 +77,16 @@
               </defs>
               <circle class="wheel-surface" cx="200" cy="200" r="137"></circle>
               ${sectorMarkup}
+              <circle class="wheel-running-track" cx="200" cy="200" r="147"></circle>
+              <circle class="wheel-running-track-highlight" cx="200" cy="200" r="147"></circle>
               <circle class="wheel-inner-track" cx="200" cy="200" r="137"></circle>
             </svg>
-            <img class="wheel-rim" src="hamster/hamster wheel rim.png" alt="">
           </div>
+          <div class="wheel-hamster-layer" id="wheelHamsterLayer" aria-hidden="true">
+            <span class="wheel-contact-shadow"></span>
+            <img class="wheel-hamster" id="wheelHamster" src="hamster/hamster in the wheel.png" alt="">
+          </div>
+          <img class="wheel-rim" src="hamster/hamster wheel rim.png" alt="">
           <nav class="wheel-label-orbit" id="wheelLabels" aria-label="Portfolio destinations">
             ${linkMarkup}
           </nav>
@@ -94,7 +100,6 @@
             </svg>
           </div>
         </div>
-        <img class="wheel-hamster" id="wheelHamster" src="hamster/hamster in the wheel.png" alt="">
       </div>
       <p class="wheel-status" id="wheelStatus" aria-live="polite">The highlighted room is where you are now.</p>
       <p class="wheel-key-help">Use the arrow keys to move between rooms, then press Enter.</p>
@@ -105,6 +110,7 @@
 
   const wheelAssembly = dialog.querySelector("#wheelAssembly");
   const labelOrbit = dialog.querySelector("#wheelLabels");
+  const hamsterLayer = dialog.querySelector("#wheelHamsterLayer");
   const hamster = dialog.querySelector("#wheelHamster");
   const status = dialog.querySelector("#wheelStatus");
   const closeButton = dialog.querySelector(".wheel-dialog__close");
@@ -138,6 +144,7 @@
   function updateWheel(angle) {
     wheelAngle = angle;
     wheelAssembly.style.transform = `rotate(${angle}deg)`;
+    hamsterLayer.style.transform = `rotate(${-angle}deg)`;
     labelOrbit.style.setProperty("--wheel-angle", `${angle}deg`);
 
     const under = destinationUnderHamster(angle);
