@@ -16,7 +16,8 @@ Open `index.html` directly in a browser or use a local server such as the VS Cod
 
 - `css/styles.css` - shared responsive design and animations
 - `js/main.js` - intro, navigation, and interactive journey behavior
-- `photo of hamster.jpg` - source hamster artwork
+- `running hamster.png` and `staying hamster.png` - transparent intro animation poses
+- `photo of hamster.jpg` - hamster artwork used on portfolio pages
 
 ## Technologies
 

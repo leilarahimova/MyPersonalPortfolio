@@ -8,21 +8,33 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <div class="intro-screen" id="intro" role="dialog" aria-label="Welcome introduction">
+  <div class="intro-screen" id="intro" role="dialog" aria-modal="true" aria-label="Welcome introduction">
     <div class="intro-sky" aria-hidden="true">
       <span class="intro-speck speck-one"></span>
       <span class="intro-speck speck-two"></span>
       <span class="intro-speck speck-three"></span>
+      <span class="intro-speck speck-four"></span>
     </div>
 
-    <div class="welcome-stage">
+    <div class="welcome-stage" id="welcomeStage">
       <p class="welcome-copy" id="welcomeCopy" aria-label="Welcome to Leyla's Personal Portfolio">
-        <span class="welcome-text" id="welcomeText">Welcome to Leyla's Personal Portfolio</span>
+        <span class="welcome-text" id="welcomeText" aria-hidden="true">Welcome to Leyla's Personal Portfolio</span>
       </p>
-      <div class="trail" id="trail" aria-hidden="true"></div>
-      <div class="hamster-runner" id="hamsterRunner" aria-hidden="true">
-        <img src="photo of hamster.jpg" alt="">
+      <div class="trail" id="trail" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="hamster-runner" id="hamsterRunner" data-pose="running" aria-hidden="true">
+        <img class="hamster-pose hamster-running" src="running hamster.png" alt="">
+        <img class="hamster-pose hamster-staying" src="staying hamster.png" alt="">
         <span class="runner-shadow"></span>
+      </div>
+      <div class="intro-ground" aria-hidden="true">
+        <span class="path-grass grass-one"></span>
+        <span class="path-grass grass-two"></span>
+        <span class="path-grass grass-three"></span>
+        <span class="path-flower flower-one"><i></i></span>
+        <span class="path-flower flower-two"><i></i></span>
+        <span class="path-flower flower-three"><i></i></span>
       </div>
     </div>
 

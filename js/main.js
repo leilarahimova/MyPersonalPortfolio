@@ -36,76 +36,113 @@ function initializeIntro() {
   }
 
   const runner = document.getElementById("hamsterRunner");
+  const stage = document.getElementById("welcomeStage");
+  const welcomeCopy = document.getElementById("welcomeCopy");
   const trail = document.getElementById("trail");
   const welcomeText = document.getElementById("welcomeText");
   const continueHint = document.getElementById("continueHint");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let completed = false;
   let startTime = null;
-  let hintTimer = null;
+  let animationFrame = 0;
 
   function finishIntro() {
     if (!completed) return;
-    intro.classList.add("finished");
-    document.body.classList.remove("intro-active");
+    completed = false;
+    window.cancelAnimationFrame(animationFrame);
+    const runnerWidth = runner.getBoundingClientRect().width;
+    runner.dataset.pose = "running";
+    runner.classList.add("running", "departing");
+    runner.style.transform = `translate3d(${stage.clientWidth + runnerWidth}px, 0, 0)`;
+    intro.classList.add("leaving");
+    document.body.classList.add("world-arriving");
     sessionStorage.setItem("portfolioIntroSeen", "true");
+    window.setTimeout(() => {
+      intro.classList.add("finished");
+      document.body.classList.remove("intro-active");
+      window.setTimeout(() => document.body.classList.remove("world-arriving"), 950);
+    }, 120);
   }
 
   function revealReady() {
     completed = true;
     continueHint.classList.add("visible");
+    continueHint.tabIndex = 0;
+    continueHint.focus({ preventScroll: true });
   }
 
   function runAnimation(timestamp) {
     if (!startTime) startTime = timestamp;
     const elapsed = timestamp - startTime;
+    const stageWidth = stage.clientWidth;
+    const runnerWidth = runner.getBoundingClientRect().width;
+    const startX = -runnerWidth;
+    const pauseX = (stageWidth - runnerWidth) / 2;
+    const endX = stageWidth + runnerWidth * 0.15;
 
     if (reduceMotion) {
-      runner.style.left = "66%";
-      welcomeText.classList.add("revealed");
-      trail.classList.add("visible");
+      runner.style.transform = `translate3d(${pauseX}px, 0, 0)`;
+      welcomeText.style.clipPath = "inset(0 0 0 0)";
       revealReady();
       return;
     }
 
-    const runDuration = 2700;
-    const pauseDuration = 500;
-    const revealDuration = 2200;
-    const runEnd = runDuration;
-    const pauseEnd = runEnd + pauseDuration;
-    const revealEnd = pauseEnd + revealDuration;
-    const progress = Math.min(elapsed / runDuration, 1);
-    const ease = 1 - Math.pow(1 - progress, 3);
-    const endPosition = window.innerWidth < 680 ? 63 : 68;
-    const startPosition = -22;
+    const firstRun = 3600;
+    const pauseDuration = 420;
+    const secondRun = 3850;
+    const pauseEnd = firstRun + pauseDuration;
+    const animationEnd = pauseEnd + secondRun;
+    let position;
+    let moving = true;
 
-    if (elapsed < runEnd) {
-      runner.classList.add("running");
-      runner.classList.remove("paused");
-      const position = startPosition + (endPosition - startPosition) * ease;
-      runner.style.left = `${position}%`;
-      trail.classList.add("visible");
+    if (elapsed < firstRun) {
+      const progress = Math.min(elapsed / firstRun, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      const variation = Math.sin(progress * Math.PI * 4) * .012 * Math.sin(progress * Math.PI);
+      position = startX + (pauseX - startX) * (eased + variation);
     } else if (elapsed < pauseEnd) {
+      position = pauseX;
+      moving = false;
+      runner.dataset.pose = "resting";
       runner.classList.remove("running");
-      runner.classList.add("paused");
-      runner.style.left = `${endPosition}%`;
-    } else if (elapsed < revealEnd) {
-      const revealProgress = (elapsed - pauseEnd) / revealDuration;
-      welcomeText.classList.add("revealed");
-      welcomeText.style.backgroundPosition = `${100 - revealProgress * 100}% 0`;
-      trail.classList.add("visible");
+    } else if (elapsed < animationEnd) {
+      const progress = Math.min((elapsed - pauseEnd) / secondRun, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      const variation = Math.sin(progress * Math.PI * 4) * .012 * Math.sin(progress * Math.PI);
+      position = pauseX + (endX - pauseX) * (eased + variation);
+      runner.dataset.pose = "running";
     } else {
-      welcomeText.style.backgroundPosition = "0 0";
+      position = endX;
+      runner.style.transform = `translate3d(${position}px, 0, 0)`;
+      welcomeText.style.clipPath = "inset(0 0 0 0)";
       trail.classList.remove("visible");
       runner.classList.remove("running");
-      if (!completed) revealReady();
+      revealReady();
       return;
     }
 
-    requestAnimationFrame(runAnimation);
+    if (moving) {
+      const bounce = -Math.abs(Math.sin(elapsed / 88)) * 6 - Math.abs(Math.sin(elapsed / 173)) * 2;
+      runner.classList.add("running");
+      runner.style.transform = `translate3d(${position}px, ${bounce}px, 0)`;
+      trail.classList.add("visible");
+    } else {
+      runner.style.transform = `translate3d(${position}px, 0, 0)`;
+      trail.classList.remove("visible");
+    }
+
+    const textBounds = welcomeCopy.getBoundingClientRect();
+    const brushPoint = position + runnerWidth * .5;
+    const reveal = Math.max(0, Math.min(1, (brushPoint - textBounds.left) / textBounds.width));
+    welcomeText.style.clipPath = `inset(0 ${(1 - reveal) * 100}% 0 0)`;
+
+    const runnerBounds = runner.getBoundingClientRect();
+    trail.style.left = `${position - 68}px`;
+    trail.style.top = `${runnerBounds.top + runnerBounds.height * .58}px`;
+    animationFrame = window.requestAnimationFrame(runAnimation);
   }
 
-  requestAnimationFrame(runAnimation);
+  animationFrame = window.requestAnimationFrame(runAnimation);
 
   intro.addEventListener("click", () => {
     if (completed) finishIntro();
@@ -123,11 +160,6 @@ function initializeIntro() {
       finishIntro();
     }
   });
-
-  hintTimer = window.setTimeout(revealReady, 7000);
-  intro.addEventListener("transitionend", () => {
-    if (intro.classList.contains("finished")) window.clearTimeout(hintTimer);
-  }, { once: true });
 }
 
 initializeIntro();
