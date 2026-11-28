@@ -32,7 +32,7 @@
   }
 
   function sectorPath(slot) {
-    const radius = 126;
+    const radius = 140;
     const [startX, startY] = pointOnWheel(slot - 36, radius);
     const [endX, endY] = pointOnWheel(slot + 36, radius);
     return `M 200 200 L ${startX} ${startY} A ${radius} ${radius} 0 0 1 ${endX} ${endY} Z`;
@@ -73,18 +73,18 @@
                   <stop offset="100%" stop-color="#c99550"></stop>
                 </radialGradient>
               </defs>
-              <circle class="wheel-surface" cx="200" cy="200" r="126"></circle>
+              <circle class="wheel-surface" cx="200" cy="200" r="140"></circle>
               ${sectorMarkup}
-              <circle class="wheel-running-track" cx="200" cy="200" r="129"></circle>
-              <circle class="wheel-running-track-highlight" cx="200" cy="200" r="129"></circle>
-              <circle class="wheel-inner-track" cx="200" cy="200" r="126"></circle>
+              <circle class="wheel-running-track" cx="200" cy="200" r="144"></circle>
+              <circle class="wheel-running-track-highlight" cx="200" cy="200" r="144"></circle>
+              <circle class="wheel-inner-track" cx="200" cy="200" r="140"></circle>
             </svg>
           </div>
           <div class="wheel-hamster-layer" id="wheelHamsterLayer" aria-hidden="true">
             <span class="wheel-contact-shadow"></span>
             <img class="wheel-hamster" id="wheelHamster" src="hamster/hamster in the wheel.png" alt="">
           </div>
-          <img class="wheel-rim" src="hamster/hamster wheel rim.png" alt="">
+          <img class="wheel-rim" src="hamster/hamster circle1.png" alt="">
           <nav class="wheel-label-orbit" id="wheelLabels" aria-label="Portfolio destinations">
             ${linkMarkup}
           </nav>

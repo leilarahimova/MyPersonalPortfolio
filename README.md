@@ -20,7 +20,7 @@ Open `index.html` directly in a browser or use a local server such as the VS Cod
 - `css/wheel-navigation.css` - responsive wheel launcher, dialog, and destination page components
 - `js/main.js` - intro and interactive About journey behavior
 - `js/wheel-navigation.js` - shared accessible navigation, wheel motion, and page transitions
-- `hamster/` - hamster poses, wheel illustrations, and transparent wheel-navigation artwork
+- `hamster/` - hamster poses, wheel illustrations, the HEIC master rim, and its centered transparent PNG web render
 
 ## Technologies
 
