@@ -85,6 +85,44 @@ button { font: inherit; }
   isolation: isolate;
 }
 
+.intro-ambience {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro-ambience__hamster {
+  position: absolute;
+  top: var(--lane);
+  left: 12px;
+  width: clamp(24px, 3.4vw, 46px);
+  height: auto;
+  opacity: .34;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  -webkit-mask-image: var(--hamster-mask);
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-image: var(--hamster-mask);
+  mask-mode: luminance;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+  animation: ambientHamsterWalk var(--duration) linear var(--delay) infinite alternate;
+}
+
+@keyframes ambientHamsterWalk {
+  0%, 7% { transform: translate3d(0, 0, 0); }
+  46% { transform: translate3d(calc(50vw - 29px), -1px, 0); }
+  52%, 58% { transform: translate3d(calc(50vw - 29px), 0, 0); }
+  93%, 100% { transform: translate3d(calc(100vw - clamp(24px, 3.4vw, 46px) - 24px), 0, 0); }
+}
+
 .welcome-copy {
   position: absolute;
   z-index: 3;
@@ -871,6 +909,22 @@ body.world-arriving .site-footer {
   .github-link { grid-column: 2; grid-row: 1; }
 }
 
+@media (max-height: 500px) {
+  .intro-ambience__hamster:nth-child(1) { top: 5%; }
+  .intro-ambience__hamster:nth-child(2) { top: 14%; }
+  .intro-ambience__hamster:nth-child(3) { top: 23%; }
+  .intro-ambience__hamster:nth-child(4) { top: 68%; }
+  .intro-ambience__hamster:nth-child(5) { top: 77%; }
+  .intro-ambience__hamster:nth-child(6) { top: 86%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .intro-ambience__hamster { animation: none !important; will-change: auto; }
+  .intro-ambience__hamster:nth-child(1) { left: 5%; }
+  .intro-ambience__hamster:nth-child(2) { left: 21%; }
+  .intro-ambience__hamster:nth-child(3) { left: 37%; }
+  .intro-ambience__hamster:nth-child(4) { left: 53%; }
+  .intro-ambience__hamster:nth-child(5) { left: 69%; }
+  .intro-ambience__hamster:nth-child(6) { left: 85%; }
 }

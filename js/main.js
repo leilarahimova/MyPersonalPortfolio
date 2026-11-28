@@ -22,6 +22,35 @@ if (navToggle && navLinks) {
 const year = document.getElementById("currentYear");
 if (year) year.textContent = new Date().getFullYear();
 
+function addAmbientHamsters(stage) {
+  const layer = document.createElement("div");
+  layer.className = "intro-ambience";
+  layer.setAttribute("aria-hidden", "true");
+
+  const lanes = [8, 19, 30, 67, 76, 85];
+  const hamsters = Array.from({ length: 6 }, (_, index) => {
+    const imagePath = `hamster/random hamsters/h${Math.floor(Math.random() * 6) + 1}.jpeg`;
+    const duration = 17 + Math.random() * 11;
+    const hamster = document.createElement("img");
+    hamster.className = "intro-ambience__hamster";
+    hamster.src = imagePath;
+    hamster.alt = "";
+    hamster.loading = "eager";
+    hamster.decoding = "async";
+    hamster.fetchPriority = "low";
+    hamster.style.setProperty("--lane", `${lanes[index] + (Math.random() - .5) * 2}%`);
+    hamster.style.setProperty("--duration", `${duration.toFixed(2)}s`);
+    hamster.style.setProperty("--delay", `${(-Math.random() * duration).toFixed(2)}s`);
+    hamster.style.setProperty("--hamster-mask", `url("../${imagePath}")`);
+    hamster.style.animationDirection = Math.random() < .5 ? "alternate" : "alternate-reverse";
+    layer.append(hamster);
+    return hamster;
+  });
+
+  stage.prepend(layer);
+  return hamsters;
+}
+
 function initializeIntro() {
   const intro = document.getElementById("intro");
   if (!intro) {
@@ -42,6 +71,7 @@ function initializeIntro() {
   const welcomeText = document.getElementById("welcomeText");
   const continueHint = document.getElementById("continueHint");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ambientHamsters = addAmbientHamsters(stage);
   let completed = false;
   let startTime = null;
   let animationFrame = 0;
@@ -66,6 +96,9 @@ function initializeIntro() {
 
   function revealReady() {
     completed = true;
+    ambientHamsters.forEach((hamster) => {
+      hamster.style.animationPlayState = "paused";
+    });
     continueHint.classList.add("visible");
     continueHint.tabIndex = 0;
     continueHint.focus({ preventScroll: true });
