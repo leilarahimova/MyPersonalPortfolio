@@ -168,8 +168,8 @@
     return 180 - destination.slot;
   }
 
-  function shortestTurn(from, to) {
-    return ((to - from + 540) % 360) - 180;
+  function clockwiseTurn(from, to) {
+    return normalizeAngle(to - from);
   }
 
   function destinationFromUrl(url) {
@@ -187,12 +187,13 @@
 
   function cancelSpin() {
     if (!isAnimating) return;
+    const stoppedAngle = wheelAngle;
     isAnimating = false;
     animationToken += 1;
     window.cancelAnimationFrame(animationFrame);
     dialog.classList.remove("is-spinning");
-    updateWheel(targetAngle(currentPage));
-    status.textContent = "The highlighted room is where you are now.";
+    updateWheel(stoppedAngle);
+    status.textContent = "The wheel paused. Choose a destination to continue clockwise.";
   }
 
   function startRoomTransition(destination) {
@@ -215,7 +216,7 @@
 
     const token = ++animationToken;
     const initialAngle = wheelAngle;
-    const delta = shortestTurn(initialAngle, targetAngle(destination));
+    const delta = clockwiseTurn(initialAngle, targetAngle(destination));
 
     if (reducedMotion.matches || Math.abs(delta) < .1) {
       updateWheel(targetAngle(destination));
