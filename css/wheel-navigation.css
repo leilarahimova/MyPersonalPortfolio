@@ -214,13 +214,15 @@
   background: linear-gradient(90deg, #b38d63, #e1c39a, #a98258);
 }
 
-.wheel-rotor {
+.wheel-assembly {
   position: absolute;
   z-index: 2;
   inset: 0;
   transform-origin: 50% 50%;
   will-change: transform;
 }
+
+.wheel-rotor { position: absolute; inset: 0; }
 
 .wheel-face {
   position: absolute;
@@ -268,8 +270,6 @@
   z-index: 4;
   inset: 0;
   pointer-events: none;
-  transform-origin: 50% 50%;
-  will-change: transform;
 }
 
 .wheel-label {
@@ -319,6 +319,7 @@
   display: grid;
   place-items: center;
   transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
   border: 3px solid rgba(137,101,70,.7);
   border-radius: 50%;
   background: linear-gradient(145deg, #f5e3c6, #d7b78b);

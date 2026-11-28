@@ -62,35 +62,37 @@
       <p class="wheel-dialog__intro">Choose a room and let the wheel carry you there.</p>
       <div class="wheel-stage">
         <div class="wheel-stand" aria-hidden="true"><span></span><i></i></div>
-        <div class="wheel-rotor" id="wheelRotor" aria-hidden="true">
-          <svg class="wheel-face" viewBox="0 0 400 400" focusable="false">
-            <defs>
-              <radialGradient id="wheelSurface" cx="45%" cy="35%" r="70%">
-                <stop offset="0%" stop-color="#fffaf0"></stop>
-                <stop offset="100%" stop-color="#ead9bd"></stop>
-              </radialGradient>
-              <radialGradient id="wheelHighlight" cx="50%" cy="45%" r="70%">
-                <stop offset="0%" stop-color="#e7c98e"></stop>
-                <stop offset="100%" stop-color="#c99550"></stop>
-              </radialGradient>
-            </defs>
-            <circle class="wheel-surface" cx="200" cy="200" r="137"></circle>
-            ${sectorMarkup}
-            <circle class="wheel-inner-track" cx="200" cy="200" r="137"></circle>
-          </svg>
-          <img class="wheel-rim" src="hamster/hamster wheel rim.png" alt="">
-        </div>
-        <nav class="wheel-label-orbit" id="wheelLabels" aria-label="Portfolio destinations">
-          ${linkMarkup}
-        </nav>
-        <div class="wheel-hub" aria-hidden="true">
-          <svg viewBox="0 0 48 48" focusable="false">
-            <path d="M24 25c-5.8 0-10 3.3-10 7.2 0 3.4 3.5 5.2 10 5.2s10-1.8 10-5.2C34 28.3 29.8 25 24 25Z"></path>
-            <ellipse cx="12.2" cy="20" rx="4.1" ry="5.3"></ellipse>
-            <ellipse cx="21" cy="14" rx="4.1" ry="5.3"></ellipse>
-            <ellipse cx="30" cy="14.5" rx="4.1" ry="5.3"></ellipse>
-            <ellipse cx="37" cy="21" rx="4.1" ry="5.3"></ellipse>
-          </svg>
+        <div class="wheel-assembly" id="wheelAssembly">
+          <div class="wheel-rotor" aria-hidden="true">
+            <svg class="wheel-face" viewBox="0 0 400 400" focusable="false">
+              <defs>
+                <radialGradient id="wheelSurface" cx="45%" cy="35%" r="70%">
+                  <stop offset="0%" stop-color="#fffaf0"></stop>
+                  <stop offset="100%" stop-color="#ead9bd"></stop>
+                </radialGradient>
+                <radialGradient id="wheelHighlight" cx="50%" cy="45%" r="70%">
+                  <stop offset="0%" stop-color="#e7c98e"></stop>
+                  <stop offset="100%" stop-color="#c99550"></stop>
+                </radialGradient>
+              </defs>
+              <circle class="wheel-surface" cx="200" cy="200" r="137"></circle>
+              ${sectorMarkup}
+              <circle class="wheel-inner-track" cx="200" cy="200" r="137"></circle>
+            </svg>
+            <img class="wheel-rim" src="hamster/hamster wheel rim.png" alt="">
+          </div>
+          <nav class="wheel-label-orbit" id="wheelLabels" aria-label="Portfolio destinations">
+            ${linkMarkup}
+          </nav>
+          <div class="wheel-hub" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false">
+              <path d="M24 25c-5.8 0-10 3.3-10 7.2 0 3.4 3.5 5.2 10 5.2s10-1.8 10-5.2C34 28.3 29.8 25 24 25Z"></path>
+              <ellipse cx="12.2" cy="20" rx="4.1" ry="5.3"></ellipse>
+              <ellipse cx="21" cy="14" rx="4.1" ry="5.3"></ellipse>
+              <ellipse cx="30" cy="14.5" rx="4.1" ry="5.3"></ellipse>
+              <ellipse cx="37" cy="21" rx="4.1" ry="5.3"></ellipse>
+            </svg>
+          </div>
         </div>
         <img class="wheel-hamster" id="wheelHamster" src="hamster/hamster in the wheel.png" alt="">
       </div>
@@ -101,7 +103,7 @@
 
   document.body.append(dialog);
 
-  const rotor = dialog.querySelector("#wheelRotor");
+  const wheelAssembly = dialog.querySelector("#wheelAssembly");
   const labelOrbit = dialog.querySelector("#wheelLabels");
   const hamster = dialog.querySelector("#wheelHamster");
   const status = dialog.querySelector("#wheelStatus");
@@ -135,8 +137,7 @@
 
   function updateWheel(angle) {
     wheelAngle = angle;
-    rotor.style.transform = `rotate(${angle}deg)`;
-    labelOrbit.style.transform = `rotate(${angle}deg)`;
+    wheelAssembly.style.transform = `rotate(${angle}deg)`;
     labelOrbit.style.setProperty("--wheel-angle", `${angle}deg`);
 
     const under = destinationUnderHamster(angle);
