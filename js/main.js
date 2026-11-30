@@ -201,51 +201,87 @@ const stations = Array.from(document.querySelectorAll(".maze-station"));
 const mazeHamster = document.getElementById("mazeHamster");
 const xpValue = document.getElementById("xpValue");
 const mazeStatus = document.getElementById("mazeStatus");
-let currentStation = 0;
+let currentStation = -1;
 
 if (stations.length && mazeHamster && xpValue && mazeStatus) {
+  const maze = document.getElementById("journeyMaze");
   const mobile = () => window.matchMedia("(max-width: 680px)").matches;
-  const stationPositions = [
-    mobile() ? { left: "9px", bottom: "18px" } : { left: "5%", bottom: "2px" },
-    mobile() ? { left: "9px", bottom: "132px" } : { left: "31%", bottom: "2px" },
-    mobile() ? { left: "9px", bottom: "243px" } : { left: "57%", bottom: "2px" },
-    mobile() ? { left: "9px", bottom: "354px" } : { left: "78%", bottom: "2px" }
+  const stories = [
+    "I follow the questions that catch my attention; that is usually where a new idea begins.",
+    "I love bringing my own touch to what I make, especially through visuals, editing, and little details.",
+    "When I hit a tricky problem, I slow down, look closer, and try another way.",
+    "I want to keep combining what I learn with what I love, and build something meaningful of my own."
   ];
-  const messages = [
-    "Curiosity is the first turn in the trail.",
-    "Learning grows through patient, small steps.",
-    "Creation turns questions into something real.",
-    "Growth comes from reflection and trying again."
-  ];
+  let movementTimer = 0;
+
+  function positionForStation(index) {
+    const mazeBounds = maze.getBoundingClientRect();
+    const stationBounds = stations[index].getBoundingClientRect();
+    const hamsterWidth = mazeHamster.offsetWidth;
+    const hamsterHeight = mazeHamster.offsetHeight;
+
+    if (mobile()) {
+      return {
+        left: 8,
+        top: stationBounds.top - mazeBounds.top + (stationBounds.height - hamsterHeight) / 2
+      };
+    }
+
+    return {
+      left: stationBounds.left - mazeBounds.left + (stationBounds.width - hamsterWidth) / 2,
+      top: maze.clientHeight - hamsterHeight - 4
+    };
+  }
+
+  function startPosition() {
+    if (mobile()) return positionForStation(0);
+
+    const firstStop = positionForStation(0);
+    return { left: Math.max(0, firstStop.left - 70), top: firstStop.top };
+  }
+
+  function moveHamster(position) {
+    mazeHamster.classList.add("is-moving");
+    mazeHamster.style.left = `${position.left}px`;
+    mazeHamster.style.top = `${position.top}px`;
+    window.clearTimeout(movementTimer);
+    movementTimer = window.setTimeout(() => {
+      mazeHamster.classList.remove("is-moving");
+    }, 720);
+  }
+
+  const initialPosition = startPosition();
+  mazeHamster.style.left = `${initialPosition.left}px`;
+  mazeHamster.style.top = `${initialPosition.top}px`;
 
   stations.forEach((station, index) => {
     station.addEventListener("click", () => {
-      if (index !== currentStation) {
-        mazeStatus.textContent = index < currentStation
-          ? "This station is already part of your journey."
-          : "Follow the numbered trail from station " + (currentStation + 1) + ".";
+      if (index !== currentStation + 1) {
+        const nextStation = stations[currentStation + 1];
+        mazeStatus.textContent = index <= currentStation
+          ? "You have already visited this stop. Your trail keeps moving forward."
+          : `Follow the trail to ${nextStation.querySelector("strong").textContent} first.`;
         return;
       }
 
       station.classList.add("completed");
       station.setAttribute("aria-pressed", "true");
       xpValue.textContent = String(index + 1);
-      mazeStatus.textContent = messages[index];
+      mazeStatus.textContent = stories[index];
+      moveHamster(positionForStation(index));
+      currentStation = index;
 
-      mazeHamster.style.left = stationPositions[index].left;
-      mazeHamster.style.bottom = stationPositions[index].bottom;
-      currentStation = index + 1;
-
-      if (currentStation === stations.length) {
-        mazeStatus.textContent = "Journey complete - curiosity, learning, creation, and growth all move together.";
+      if (currentStation === stations.length - 1) {
+        mazeStatus.textContent = `${stories[index]} That’s the future I’m working toward, one small step at a time.`;
       }
     });
   });
 
   window.addEventListener("resize", () => {
-    stationPositions[0] = mobile() ? { left: "9px", bottom: "18px" } : { left: "5%", bottom: "2px" };
-    stationPositions[1] = mobile() ? { left: "9px", bottom: "132px" } : { left: "31%", bottom: "2px" };
-    stationPositions[2] = mobile() ? { left: "9px", bottom: "243px" } : { left: "57%", bottom: "2px" };
-    stationPositions[3] = mobile() ? { left: "9px", bottom: "354px" } : { left: "78%", bottom: "2px" };
+    window.requestAnimationFrame(() => {
+      const position = currentStation >= 0 ? positionForStation(currentStation) : startPosition();
+      mazeHamster.style.left = `${position.left}px`;
+      mazeHamster.style.top = `${position.top}px`;
+    });
   });
 }
