@@ -8,7 +8,7 @@ A responsive personal portfolio built with HTML, CSS, and JavaScript for the SIT
 - `about.html` - background, skills, and interactive learning journey
 - `projects.html` - Project 1, Hour of Code, and Robotics
 - `hamster.html` - the mascot and its role in Hamster World
-- `memories.html` - small moments from the portfolio journey
+- `memories.html` - small moments from my journey
 
 ## Run locally
 
