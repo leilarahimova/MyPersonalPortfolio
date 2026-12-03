@@ -205,49 +205,50 @@ let currentStation = -1;
 
 if (stations.length && mazeHamster && xpValue && mazeStatus) {
   const maze = document.getElementById("journeyMaze");
-  const mobile = () => window.matchMedia("(max-width: 680px)").matches;
-  const stories = [
-    "I follow the questions that catch my attention; that is usually where a new idea begins.",
-    "I love bringing my own touch to what I make, especially through visuals, editing, and little details.",
-    "When I hit a tricky problem, I slow down, look closer, and try another way.",
-    "I want to keep combining what I learn with what I love, and build something meaningful of my own."
-  ];
+  const journeyEnd = document.getElementById("journeyEnd");
   let movementTimer = 0;
+  let activeIndex = -1;
+  let isMoving = false;
 
   function positionForStation(index) {
     const mazeBounds = maze.getBoundingClientRect();
     const stationBounds = stations[index].getBoundingClientRect();
-    const hamsterWidth = mazeHamster.offsetWidth;
-    const hamsterHeight = mazeHamster.offsetHeight;
-
-    if (mobile()) {
-      return {
-        left: 8,
-        top: stationBounds.top - mazeBounds.top + (stationBounds.height - hamsterHeight) / 2
-      };
-    }
-
     return {
-      left: stationBounds.left - mazeBounds.left + (stationBounds.width - hamsterWidth) / 2,
-      top: maze.clientHeight - hamsterHeight - 4
+      left: stationBounds.left - mazeBounds.left + 18,
+      top: stationBounds.top - mazeBounds.top - 10
     };
   }
 
   function startPosition() {
-    if (mobile()) return positionForStation(0);
-
-    const firstStop = positionForStation(0);
-    return { left: Math.max(0, firstStop.left - 70), top: firstStop.top };
+    return {
+      left: 24,
+      top: maze.clientHeight - mazeHamster.offsetHeight - 24
+    };
   }
 
-  function moveHamster(position) {
+  function moveHamster(position, onArrival) {
+    let arrived = false;
+    const finishMovement = () => {
+      if (arrived) return;
+      arrived = true;
+      mazeHamster.removeEventListener("transitionend", handleTransitionEnd);
+      window.clearTimeout(movementTimer);
+      mazeHamster.classList.remove("is-moving");
+      isMoving = false;
+      onArrival();
+    };
+    const handleTransitionEnd = (event) => {
+      if (event.target === mazeHamster && event.propertyName === "left") finishMovement();
+    };
+
+    window.clearTimeout(movementTimer);
+    mazeHamster.removeEventListener("transitionend", handleTransitionEnd);
+    mazeHamster.addEventListener("transitionend", handleTransitionEnd);
+    isMoving = true;
     mazeHamster.classList.add("is-moving");
     mazeHamster.style.left = `${position.left}px`;
     mazeHamster.style.top = `${position.top}px`;
-    window.clearTimeout(movementTimer);
-    movementTimer = window.setTimeout(() => {
-      mazeHamster.classList.remove("is-moving");
-    }, 720);
+    movementTimer = window.setTimeout(finishMovement, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 760);
   }
 
   const initialPosition = startPosition();
@@ -256,30 +257,50 @@ if (stations.length && mazeHamster && xpValue && mazeStatus) {
 
   stations.forEach((station, index) => {
     station.addEventListener("click", () => {
+      if (isMoving) return;
+
       if (index !== currentStation + 1) {
         const nextStation = stations[currentStation + 1];
         mazeStatus.textContent = index <= currentStation
-          ? "You have already visited this stop. Your trail keeps moving forward."
-          : `Follow the trail to ${nextStation.querySelector("strong").textContent} first.`;
+          ? "This chapter is already part of your story. Follow the trail forward."
+          : `Open “${nextStation.querySelector("strong").textContent}” first to continue the story.`;
         return;
       }
 
-      station.classList.add("completed");
-      station.setAttribute("aria-pressed", "true");
-      xpValue.textContent = String(index + 1);
-      mazeStatus.textContent = stories[index];
-      moveHamster(positionForStation(index));
-      currentStation = index;
+      activeIndex = index;
+      mazeStatus.textContent = `The hamster is on its way to “${station.querySelector("strong").textContent}.”`;
+      moveHamster(positionForStation(index), () => {
+        station.classList.remove("is-next", "is-locked");
+        station.classList.add("is-open");
+        station.querySelector(".chapter-state").textContent = "CHAPTER UNLOCKED";
+        station.querySelector(".chapter-story").setAttribute("aria-hidden", "false");
+        station.setAttribute("aria-expanded", "true");
+        station.removeAttribute("aria-disabled");
+        xpValue.textContent = String(index + 1);
+        currentStation = index;
 
-      if (currentStation === stations.length - 1) {
-        mazeStatus.textContent = `${stories[index]} That’s the future I’m working toward, one small step at a time.`;
-      }
+        const nextStation = stations[index + 1];
+        if (nextStation) {
+          nextStation.classList.remove("is-locked");
+          nextStation.classList.add("is-next");
+          nextStation.setAttribute("aria-disabled", "false");
+          mazeStatus.textContent = `“${station.querySelector("strong").textContent}” is now open. The next chapter is ready when you are.`;
+        } else {
+          mazeStatus.textContent = `“${station.querySelector("strong").textContent}” is now open. The story is still being written.`;
+          if (journeyEnd) {
+            journeyEnd.hidden = false;
+            window.requestAnimationFrame(() => journeyEnd.classList.add("is-visible"));
+          }
+        }
+      });
     });
   });
 
   window.addEventListener("resize", () => {
     window.requestAnimationFrame(() => {
-      const position = currentStation >= 0 ? positionForStation(currentStation) : startPosition();
+      const position = isMoving
+        ? positionForStation(activeIndex)
+        : currentStation >= 0 ? positionForStation(currentStation) : startPosition();
       mazeHamster.style.left = `${position.left}px`;
       mazeHamster.style.top = `${position.top}px`;
     });
