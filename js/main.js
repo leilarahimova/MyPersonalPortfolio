@@ -2,23 +2,6 @@
 
 document.body.classList.add("intro-active");
 
-const navToggle = document.getElementById("navToggle");
-const navLinks = document.getElementById("navLinks");
-
-if (navToggle && navLinks) {
-  navToggle.addEventListener("click", () => {
-    const open = navLinks.classList.toggle("open");
-    navToggle.setAttribute("aria-expanded", String(open));
-  });
-
-  navLinks.addEventListener("click", (event) => {
-    if (event.target.matches("a")) {
-      navLinks.classList.remove("open");
-      navToggle.setAttribute("aria-expanded", "false");
-    }
-  });
-}
-
 const year = document.getElementById("currentYear");
 if (year) year.textContent = new Date().getFullYear();
 
@@ -64,6 +47,17 @@ function initializeIntro() {
     return;
   }
 
+  const pageRegions = [
+    document.getElementById("siteHeader"),
+    document.getElementById("mainContent"),
+    document.querySelector(".site-footer")
+  ].filter(Boolean);
+  pageRegions.forEach((region) => {
+    region.inert = true;
+    region.setAttribute("aria-hidden", "true");
+  });
+  intro.focus({ preventScroll: true });
+
   const runner = document.getElementById("hamsterRunner");
   const stage = document.getElementById("welcomeStage");
   const welcomeCopy = document.getElementById("welcomeCopy");
@@ -90,6 +84,11 @@ function initializeIntro() {
     window.setTimeout(() => {
       intro.classList.add("finished");
       document.body.classList.remove("intro-active");
+      pageRegions.forEach((region) => {
+        region.inert = false;
+        region.removeAttribute("aria-hidden");
+      });
+      document.getElementById("mainContent").focus({ preventScroll: true });
       window.setTimeout(() => document.body.classList.remove("world-arriving"), 950);
     }, 120);
   }
@@ -187,6 +186,11 @@ function initializeIntro() {
   });
 
   window.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      if (completed) continueHint.focus({ preventScroll: true });
+      return;
+    }
     if (!completed) return;
     if (event.code === "Space" || event.code === "Enter") {
       event.preventDefault();

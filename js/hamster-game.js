@@ -20,7 +20,7 @@
   const startOverlay = document.getElementById("escapeStartOverlay");
   const startButton = document.getElementById("escapeStart");
   const againButton = document.getElementById("escapeAgain");
-  const unlockElement = document.getElementById("legendaryUnlock");
+  const unlockElement = document.getElementById("achievementCabinet");
   const directions = new Set();
   const keyDirections = {
     ArrowUp: "up", w: "up",
@@ -30,21 +30,28 @@
   };
   const powerups = [
     { kind: "speed", icon: "⚡", label: "Speed Boost" },
-    { kind: "giant", icon: "🐹", label: "Giant Hamster Mode" },
+    { kind: "double", icon: "2×", label: "Double Points" },
     { kind: "magnet", icon: "🧲", label: "Magnet Treat" }
   ];
+  const playerSprites = {
+    right: "hamster/running hamster.png",
+    left: "hamster/running hamster mirror.png"
+  };
   const storageKeys = {
     best: "hamsterEscapeRunBest",
-    legendary: "hamsterLegendaryUnlocked"
+    lifetimeSnacks: "hamsterSnackDashLifetimeSnacks"
   };
   const player = { x: 20, y: 20, width: 66, height: 58 };
   const items = [];
   const effects = new Map();
+  let playerFacing = "right";
   let cachedObstacles = [];
   let score = 0;
   let bestScore = 0;
+  let lifetimeSnacks = 0;
   let lives = 3;
   let combo = 0;
+  let level = 1;
   let lastSnackAt = -Infinity;
   let isPlaying = false;
   let startTime = 0;
@@ -55,31 +62,24 @@
   let animationFrame = 0;
   let toastTimeout = 0;
   let storageAvailable = true;
-  let legendaryUnlocked = false;
 
   try {
     const savedBest = Number.parseInt(window.localStorage.getItem(storageKeys.best) || "0", 10);
+    const savedSnacks = Number.parseInt(window.localStorage.getItem(storageKeys.lifetimeSnacks) || "0", 10);
     bestScore = Number.isFinite(savedBest) ? Math.max(0, savedBest) : 0;
-    legendaryUnlocked = window.localStorage.getItem(storageKeys.legendary) === "true";
+    lifetimeSnacks = Number.isFinite(savedSnacks) ? Math.max(0, savedSnacks) : 0;
   } catch (error) {
     storageAvailable = false;
   }
   bestElement.textContent = String(bestScore);
-  unlockElement.hidden = !legendaryUnlocked;
+  updateAchievements();
 
   function arenaSize() {
     return { width: arena.clientWidth, height: arena.clientHeight };
   }
 
-  function playerSize() {
-    return effects.has("giant") ? { width: 90, height: 78 } : { width: 66, height: 58 };
-  }
-
   function setPlayerPosition(x, y) {
     const size = arenaSize();
-    const dimensions = playerSize();
-    player.width = dimensions.width;
-    player.height = dimensions.height;
     player.x = Math.max(8, Math.min(x, size.width - player.width - 8));
     player.y = Math.max(8, Math.min(y, size.height - player.height - 8));
     playerElement.style.width = `${player.width}px`;
@@ -158,7 +158,7 @@
     const position = findOpenPosition(40, 40);
     if (!position) return false;
     const element = document.createElement("span");
-    element.className = `escape-item${kind === "gold" ? " escape-item--gold" : ""}${kind === "power" ? " escape-item--power" : ""}`;
+    element.className = `dash-item${kind === "cheese" ? " dash-item--cheese" : ""}${kind === "gold" ? " dash-item--gold" : ""}${kind === "power" ? " dash-item--power" : ""}`;
     element.textContent = icon;
     element.style.left = `${position.x}px`;
     element.style.top = `${position.y}px`;
@@ -181,20 +181,28 @@
         window.localStorage.setItem(storageKeys.best, String(bestScore));
       } catch (error) {
         storageAvailable = false;
-        showToast("HIGH SCORE COULD NOT BE SAVED");
+        return "PERSONAL BEST COULD NOT BE SAVED";
       }
     }
+    return "";
+  }
 
-    if (score >= 25 && !legendaryUnlocked) {
-      legendaryUnlocked = true;
-      unlockElement.hidden = false;
-      try {
-        window.localStorage.setItem(storageKeys.legendary, "true");
-      } catch (error) {
-        storageAvailable = false;
-        showToast("LEGENDARY BADGE COULD NOT BE SAVED");
-      }
-      showToast("LEGENDARY HAMSTER STATUS UNLOCKED!");
+  function updateAchievements() {
+    const collectorUnlocked = lifetimeSnacks >= 50;
+    const legendUnlocked = lifetimeSnacks >= 100;
+    const masterUnlocked = collectorUnlocked && legendUnlocked;
+    const achievementStates = [
+      [document.getElementById("achievementCollector"), collectorUnlocked, "Snack Collector"],
+      [document.getElementById("achievementLegend"), legendUnlocked, "Hamster Legend"],
+      [document.getElementById("achievementMaster"), masterUnlocked, "Cage Escape Master"]
+    ];
+
+    document.getElementById("lifetimeSnacks").textContent = String(lifetimeSnacks);
+    unlockElement.hidden = !collectorUnlocked;
+    for (const [element, unlocked, name] of achievementStates) {
+      element.classList.toggle("is-unlocked", unlocked);
+      element.setAttribute("aria-label", `${name} achievement, ${unlocked ? "unlocked" : "locked"}`);
+      element.querySelector("b").textContent = unlocked ? "✓" : "🔒";
     }
   }
 
@@ -214,27 +222,23 @@
   }
 
   function activatePowerup(kind, elapsedSeconds) {
-    const durations = { speed: 6, giant: 6, magnet: 7 };
+    const durations = { speed: 6, double: 8, magnet: 7 };
     effects.set(kind, elapsedSeconds + durations[kind]);
     playerElement.classList.toggle("is-fast", effects.has("speed"));
-    playerElement.classList.toggle("is-giant", effects.has("giant"));
+    playerElement.classList.toggle("is-double", effects.has("double"));
     playerElement.classList.toggle("is-magnet", effects.has("magnet"));
-    if (kind === "giant") setPlayerPosition(player.x - 12, player.y - 10);
     updateEffectsLabel();
     showToast(`${powerups.find((powerup) => powerup.kind === kind).label.toUpperCase()}!`);
   }
 
   function expireEffects(elapsedSeconds) {
-    let giantExpired = false;
     for (const [kind, endAt] of effects) {
       if (elapsedSeconds >= endAt) {
         effects.delete(kind);
-        if (kind === "giant") giantExpired = true;
       }
     }
-    if (giantExpired) setPlayerPosition(player.x + 12, player.y + 10);
     playerElement.classList.toggle("is-fast", effects.has("speed"));
-    playerElement.classList.toggle("is-giant", effects.has("giant"));
+    playerElement.classList.toggle("is-double", effects.has("double"));
     playerElement.classList.toggle("is-magnet", effects.has("magnet"));
     updateEffectsLabel();
   }
@@ -271,6 +275,15 @@
       player.y + player.height > item.y;
   }
 
+  function setPlayerDirection(horizontal) {
+    if (!horizontal) return;
+    const facing = horizontal < 0 ? "left" : "right";
+    if (facing === playerFacing) return;
+    playerFacing = facing;
+    playerElement.src = playerSprites[facing];
+    playerElement.alt = `Running hamster facing ${facing}`;
+  }
+
   function collectItem(item, elapsedSeconds) {
     if (item.kind === "power") {
       activatePowerup(item.powerKind, elapsedSeconds);
@@ -282,11 +295,31 @@
     else combo = 1;
     lastSnackAt = elapsedSeconds;
     comboElement.textContent = `x${combo}`;
-    const points = (item.points + (effects.has("giant") ? 1 : 0)) * combo;
+    const points = item.points * combo * (effects.has("double") ? 2 : 1);
     score += points;
     scoreElement.textContent = String(score);
-    updateBestScore();
-    showToast(`${item.label.toUpperCase()} +${points}${combo > 1 ? ` · COMBO x${combo}` : ""}`);
+    lifetimeSnacks += 1;
+    const announcements = [];
+    try {
+      window.localStorage.setItem(storageKeys.lifetimeSnacks, String(lifetimeSnacks));
+    } catch (error) {
+      storageAvailable = false;
+      announcements.push("SNACK PROGRESS NOT SAVED");
+    }
+    updateAchievements();
+    if (lifetimeSnacks === 50) announcements.push("SNACK COLLECTOR!");
+    if (lifetimeSnacks === 100) announcements.push("HAMSTER LEGEND! ALL ACHIEVEMENTS COMPLETE!");
+    const saveWarning = updateBestScore();
+    if (saveWarning) announcements.push(saveWarning);
+    const nextLevel = Math.floor(score / 10) + 1;
+    if (nextLevel > level) {
+      level = nextLevel;
+      difficultyElement.textContent = String(level).padStart(2, "0");
+      announcements.push(level >= 5 ? "LEGENDARY HAMSTER!" : level >= 3 ? "SNACK MASTER!" : "LEVEL COMPLETE!");
+    }
+    showToast(announcements.length
+      ? announcements.join(" · ")
+      : `${item.label.toUpperCase()} +${points}${combo > 1 ? ` · COMBO x${combo}` : ""}`);
     removeItem(item);
   }
 
@@ -317,11 +350,11 @@
       return;
     }
 
+    setPlayerDirection(horizontal);
     const length = Math.hypot(horizontal, vertical);
     horizontal /= length;
     vertical /= length;
-    const difficulty = Math.floor(elapsedSeconds / 10) + 1;
-    const speed = 180 * (1 + Math.min(5, difficulty - 1) * .1) * (effects.has("speed") ? 1.65 : 1);
+    const speed = 180 * (1 + Math.min(5, level - 1) * .1) * (effects.has("speed") ? 1.65 : 1);
     const nextX = player.x + horizontal * speed * deltaSeconds;
     const nextY = player.y + vertical * speed * deltaSeconds;
     const size = arenaSize();
@@ -351,20 +384,26 @@
     isPlaying = false;
     directions.clear();
     effects.clear();
-    playerElement.classList.remove("is-running", "is-fast", "is-giant", "is-magnet");
+    playerElement.classList.remove("is-running", "is-fast", "is-double", "is-magnet");
     updateEffectsLabel();
     items.splice(0, items.length).forEach((item) => item.element.remove());
     startButton.disabled = false;
-    startButton.textContent = "PLAY AGAIN";
+    startButton.textContent = "Dash again";
     if (reason === "caught") {
-      gameOverTitle.textContent = "The Escape Ends Here!";
-      gameOverMessage.textContent = "Spiderhamster Needs More Training!";
+      gameOverTitle.textContent = "Caught Red-Pawed!";
+      gameOverMessage.textContent = "That bowl was sneaky. The treat trail will still be here.";
+    } else if (score >= 40) {
+      gameOverTitle.textContent = "Legendary Hamster!";
+      gameOverMessage.textContent = "The treat trail will be talked about for generations.";
+    } else if (score >= 20) {
+      gameOverTitle.textContent = "Snack Master!";
+      gameOverMessage.textContent = "The snack cupboard has officially met its match.";
     } else if (score < 5) {
       gameOverTitle.textContent = "Out of Snacks!";
-      gameOverMessage.textContent = "The kitchen was close. The snack route was not.";
+      gameOverMessage.textContent = "A quick rest, then back to the treat trail.";
     } else {
-      gameOverTitle.textContent = "The Escape Ends Here!";
-      gameOverMessage.textContent = "The snack stash is safe. For now.";
+      gameOverTitle.textContent = "The Dash Is Done!";
+      gameOverMessage.textContent = "A very respectable haul for one small hamster.";
     }
     gameOverElement.hidden = false;
   }
@@ -375,7 +414,7 @@
     const deltaSeconds = Math.min((timestamp - lastFrameTime) / 1000, .05);
     lastFrameTime = timestamp;
     const remaining = Math.max(0, 60 - Math.floor(elapsedSeconds));
-    const difficulty = Math.min(6, Math.floor(elapsedSeconds / 10) + 1);
+    const difficulty = level;
     timeElement.textContent = String(remaining);
     difficultyElement.textContent = String(difficulty).padStart(2, "0");
 
@@ -387,10 +426,16 @@
     movePlayer(deltaSeconds, elapsedSeconds);
     if (!isPlaying) return;
 
-    const snackInterval = Math.max(.42, 1.2 - (difficulty - 1) * .13);
+    const snackInterval = Math.max(.4, 1.1 - (difficulty - 1) * .1);
     if (elapsedSeconds >= nextSnackAt && items.filter((item) => item.kind !== "power").length < 4) {
-      const golden = Math.random() < .12;
-      addItem(golden ? "gold" : "snack", golden ? "✨" : "🌻", golden ? 5 : 1, golden ? "Golden snack" : "Sunflower seed");
+      const roll = Math.random();
+      const kind = roll < .5 ? "seed" : roll < .79 ? "cheese" : roll < .9 ? "gold" : "seed";
+      const snack = kind === "seed"
+        ? { icon: "🌻", points: 1, label: "Sunflower seed" }
+        : kind === "cheese"
+          ? { icon: "🧀", points: 3, label: "Cheese" }
+          : { icon: "✨", points: 5, label: "Golden treat" };
+      addItem(kind, snack.icon, snack.points, snack.label);
       nextSnackAt = elapsedSeconds + snackInterval;
     }
     if (elapsedSeconds >= nextPowerupAt && !items.some((item) => item.kind === "power")) {
@@ -416,6 +461,7 @@
     score = 0;
     lives = 3;
     combo = 0;
+    level = 1;
     lastSnackAt = -Infinity;
     lastHitAt = -Infinity;
     scoreElement.textContent = "0";
@@ -423,19 +469,20 @@
     comboElement.textContent = "x1";
     livesElement.textContent = "♥♥♥";
     difficultyElement.textContent = "01";
+    setPlayerDirection(1);
     setPlayerPosition(18, arena.clientHeight - player.height - 18);
     isPlaying = true;
     startTime = window.performance.now();
     lastFrameTime = startTime;
     nextSnackAt = 0;
-    nextPowerupAt = 7 + Math.random() * 4;
+    nextPowerupAt = 6 + Math.random() * 3;
     gameOverElement.hidden = true;
     startOverlay.hidden = true;
     startButton.disabled = true;
-    startButton.textContent = "ESCAPE IN PROGRESS";
+    startButton.textContent = "Snack dash in progress";
     showToast(storageAvailable
-      ? "GO! GRAB SNACKS. AVOID THE CLUTTER!"
-      : "GO! HIGH SCORES CANNOT BE SAVED HERE.");
+      ? "GO! GRAB TREATS AND DODGE THE BOWL!"
+      : "GO! SAVED SCORES ARE UNAVAILABLE HERE.");
     animationFrame = window.requestAnimationFrame(gameFrame);
   }
 
