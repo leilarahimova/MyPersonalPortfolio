@@ -8,7 +8,7 @@ A responsive personal portfolio built with HTML, CSS, and JavaScript for the SIT
 - `about.html` - background, skills, and interactive learning journey
 - `projects.html` - four collectible project milestones: Logic Gates, Hour of AI & Code, EV3 Robotics, and the personal portfolio
 - `hamster.html` - the mascot and its role in Hamster World
-- `memories.html` - a scrapbook-style journal of 22 individual photo memories, including the 17 supplied stories
+- `memories.html` - a scrapbook-style journal of individual photo memories and personal stories
 
 ## Run locally
 
