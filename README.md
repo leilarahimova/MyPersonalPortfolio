@@ -7,7 +7,7 @@ A responsive personal portfolio built with HTML, CSS, and JavaScript for the SIT
 - `index.html` - home page and animated intro
 - `about.html` - background, skills, and interactive learning journey
 - `projects.html` - four collectible project milestones: Logic Gates, Hour of AI & Code, EV3 Robotics, and the personal portfolio
-- `hamster.html` - the mascot and its role in Hamster World
+- `hamster.html` - classified hamster reports, a subject dossier, and the playable Hamster Snack Hunt
 - `memories.html` - a scrapbook-style journal of individual photo memories and personal stories
 
 ## Run locally
@@ -21,7 +21,8 @@ Open `index.html` directly in a browser or use a local server such as the VS Cod
 - `js/main.js` - intro and interactive About journey behavior
 - `js/wheel-navigation.js` - shared accessible navigation, wheel motion, and page transitions
 - `hamster/` - hamster poses, wheel illustrations, the HEIC master rim, and its centered transparent PNG web render
-- `myhamster/` - extracted original HEIC photos of the portfolio hamster
+- `myhamster/` - original HEIC hamster photos and optimized JPEGs used by the classified reports
+- `css/classified-hamster.css` and `js/hamster-game.js` - page-specific classified-file styling and snack-hunt game
 - `project 1,2,3/` - project photos, including optimized browser-ready JPEGs for the Hour of AI & Code and EV3 Robotics images
 - `memories/` - optimized browser-ready JPEGs for the supplied memory photos
 
