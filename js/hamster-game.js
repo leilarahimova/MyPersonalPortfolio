@@ -22,6 +22,8 @@
   const againButton = document.getElementById("escapeAgain");
   const unlockElement = document.getElementById("achievementCabinet");
   const directions = new Set();
+  const controlButtons = Array.from(document.querySelectorAll(".dash-dpad [data-direction]"));
+  const activeControlInputs = new Map();
   const keyDirections = {
     ArrowUp: "up", w: "up",
     ArrowDown: "down", s: "down",
@@ -76,6 +78,32 @@
 
   function arenaSize() {
     return { width: arena.clientWidth, height: arena.clientHeight };
+  }
+
+  function pressControl(button, source) {
+    if (!isPlaying) return;
+    const direction = button.dataset.direction;
+    activeControlInputs.set(source, { direction, button });
+    directions.add(`${direction}:${source}`);
+    button.classList.add("is-pressed");
+  }
+
+  function releaseControl(source) {
+    const activeInput = activeControlInputs.get(source);
+    if (!activeInput) return;
+    directions.delete(`${activeInput.direction}:${source}`);
+    activeControlInputs.delete(source);
+    if (![...activeControlInputs.values()].some((input) => input.button === activeInput.button)) {
+      activeInput.button.classList.remove("is-pressed");
+    }
+  }
+
+  function clearControlInputs() {
+    directions.clear();
+    for (const { button } of activeControlInputs.values()) {
+      button.classList.remove("is-pressed");
+    }
+    activeControlInputs.clear();
   }
 
   function setPlayerPosition(x, y) {
@@ -382,7 +410,7 @@
   function finishGame(reason) {
     if (!isPlaying) return;
     isPlaying = false;
-    directions.clear();
+    clearControlInputs();
     effects.clear();
     playerElement.classList.remove("is-running", "is-fast", "is-double", "is-magnet");
     updateEffectsLabel();
@@ -454,7 +482,7 @@
 
   function startGame() {
     window.cancelAnimationFrame(animationFrame);
-    directions.clear();
+    clearControlInputs();
     effects.clear();
     updateEffectsLabel();
     items.splice(0, items.length).forEach((item) => item.element.remove());
@@ -499,7 +527,7 @@
     if (direction) directions.delete(`${direction}:keyboard`);
   });
 
-  window.addEventListener("blur", () => directions.clear());
+  window.addEventListener("blur", clearControlInputs);
   window.addEventListener("resize", () => {
     refreshObstacleBounds();
     if (!isPlaying) return;
@@ -514,19 +542,34 @@
     }
   });
 
-  document.querySelectorAll(".escape-dpad [data-direction]").forEach((button) => {
-    const key = `${button.dataset.direction}:touch`;
+  controlButtons.forEach((button) => {
     button.addEventListener("pointerdown", (event) => {
       if (!isPlaying) return;
       event.preventDefault();
-      directions.add(key);
-      button.setPointerCapture(event.pointerId);
+      pressControl(button, `pointer:${event.pointerId}`);
     });
-    const release = () => directions.delete(key);
-    button.addEventListener("pointerup", release);
-    button.addEventListener("pointercancel", release);
-    button.addEventListener("lostpointercapture", release);
   });
+
+  window.addEventListener("pointerup", (event) => releaseControl(`pointer:${event.pointerId}`));
+  window.addEventListener("pointercancel", (event) => releaseControl(`pointer:${event.pointerId}`));
+
+  if (!window.PointerEvent) {
+    controlButtons.forEach((button) => {
+      button.addEventListener("touchstart", (event) => {
+        if (!isPlaying) return;
+        event.preventDefault();
+        Array.from(event.changedTouches).forEach((touch) => {
+          pressControl(button, `touch:${touch.identifier}`);
+        });
+      }, { passive: false });
+    });
+
+    const releaseTouches = (event) => {
+      Array.from(event.changedTouches).forEach((touch) => releaseControl(`touch:${touch.identifier}`));
+    };
+    window.addEventListener("touchend", releaseTouches);
+    window.addEventListener("touchcancel", releaseTouches);
+  }
 
   startButton.addEventListener("click", startGame);
   againButton.addEventListener("click", startGame);
