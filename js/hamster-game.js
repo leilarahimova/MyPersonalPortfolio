@@ -21,9 +21,9 @@
   const startButton = document.getElementById("escapeStart");
   const againButton = document.getElementById("escapeAgain");
   const unlockElement = document.getElementById("achievementCabinet");
+  const joystickElement = document.getElementById("escapeJoystick");
+  const joystickStick = document.getElementById("escapeJoystickStick");
   const directions = new Set();
-  const controlButtons = Array.from(document.querySelectorAll(".dash-dpad [data-direction]"));
-  const activeControlInputs = new Map();
   const keyDirections = {
     ArrowUp: "up", w: "up",
     ArrowDown: "down", s: "down",
@@ -64,6 +64,8 @@
   let animationFrame = 0;
   let toastTimeout = 0;
   let storageAvailable = true;
+  let activeJoystickInput = null;
+  let joystickVector = { x: 0, y: 0 };
 
   try {
     const savedBest = Number.parseInt(window.localStorage.getItem(storageKeys.best) || "0", 10);
@@ -80,30 +82,50 @@
     return { width: arena.clientWidth, height: arena.clientHeight };
   }
 
-  function pressControl(button, source) {
-    if (!isPlaying) return;
-    const direction = button.dataset.direction;
-    activeControlInputs.set(source, { direction, button });
-    directions.add(`${direction}:${source}`);
-    button.classList.add("is-pressed");
+  function moveJoystick(clientX, clientY) {
+    const bounds = joystickElement.getBoundingClientRect();
+    const maxOffset = Math.max(0, bounds.width / 2 - joystickStick.offsetWidth / 2 - 8);
+    if (!maxOffset) return;
+
+    const deltaX = clientX - (bounds.left + bounds.width / 2);
+    const deltaY = clientY - (bounds.top + bounds.height / 2);
+    const distance = Math.hypot(deltaX, deltaY);
+    const scale = distance > maxOffset ? maxOffset / distance : 1;
+    const offsetX = deltaX * scale;
+    const offsetY = deltaY * scale;
+    joystickVector = { x: offsetX / maxOffset, y: offsetY / maxOffset };
+    joystickStick.style.setProperty("--stick-x", `${offsetX}px`);
+    joystickStick.style.setProperty("--stick-y", `${offsetY}px`);
   }
 
-  function releaseControl(source) {
-    const activeInput = activeControlInputs.get(source);
-    if (!activeInput) return;
-    directions.delete(`${activeInput.direction}:${source}`);
-    activeControlInputs.delete(source);
-    if (![...activeControlInputs.values()].some((input) => input.button === activeInput.button)) {
-      activeInput.button.classList.remove("is-pressed");
-    }
+  function beginJoystick(input, clientX, clientY) {
+    if (!isPlaying || activeJoystickInput) return false;
+    activeJoystickInput = input;
+    joystickElement.classList.remove("is-returning");
+    joystickElement.classList.add("is-active");
+    moveJoystick(clientX, clientY);
+    return true;
+  }
+
+  function endJoystick(type, id) {
+    if (!activeJoystickInput ||
+        activeJoystickInput.type !== type ||
+        activeJoystickInput.id !== id) return;
+    resetJoystick();
+  }
+
+  function resetJoystick() {
+    activeJoystickInput = null;
+    joystickVector = { x: 0, y: 0 };
+    joystickStick.style.setProperty("--stick-x", "0px");
+    joystickStick.style.setProperty("--stick-y", "0px");
+    joystickElement.classList.remove("is-active");
+    joystickElement.classList.add("is-returning");
   }
 
   function clearControlInputs() {
     directions.clear();
-    for (const { button } of activeControlInputs.values()) {
-      button.classList.remove("is-pressed");
-    }
-    activeControlInputs.clear();
+    resetJoystick();
   }
 
   function setPlayerPosition(x, y) {
@@ -372,7 +394,10 @@
     const direction = currentDirection();
     let horizontal = Number(direction.right) - Number(direction.left);
     let vertical = Number(direction.down) - Number(direction.up);
-    if (!horizontal && !vertical) {
+    if (Math.abs(joystickVector.x) > .18) horizontal += joystickVector.x;
+    if (Math.abs(joystickVector.y) > .18) vertical += joystickVector.y;
+    const movementStrength = Math.min(1, Math.hypot(horizontal, vertical));
+    if (movementStrength < .18) {
       playerElement.classList.remove("is-running");
       collectNearbyItems(elapsedSeconds);
       return;
@@ -382,7 +407,7 @@
     const length = Math.hypot(horizontal, vertical);
     horizontal /= length;
     vertical /= length;
-    const speed = 180 * (1 + Math.min(5, level - 1) * .1) * (effects.has("speed") ? 1.65 : 1);
+    const speed = 180 * movementStrength * (1 + Math.min(5, level - 1) * .1) * (effects.has("speed") ? 1.65 : 1);
     const nextX = player.x + horizontal * speed * deltaSeconds;
     const nextY = player.y + vertical * speed * deltaSeconds;
     const size = arenaSize();
@@ -542,30 +567,43 @@
     }
   });
 
-  controlButtons.forEach((button) => {
-    button.addEventListener("pointerdown", (event) => {
-      if (!isPlaying) return;
-      event.preventDefault();
-      pressControl(button, `pointer:${event.pointerId}`);
-    });
+  joystickElement.addEventListener("pointerdown", (event) => {
+    if (!beginJoystick({ type: "pointer", id: event.pointerId }, event.clientX, event.clientY)) return;
+    event.preventDefault();
+    if (typeof joystickElement.setPointerCapture === "function") {
+      joystickElement.setPointerCapture(event.pointerId);
+    }
   });
 
-  window.addEventListener("pointerup", (event) => releaseControl(`pointer:${event.pointerId}`));
-  window.addEventListener("pointercancel", (event) => releaseControl(`pointer:${event.pointerId}`));
+  window.addEventListener("pointermove", (event) => {
+    if (!activeJoystickInput ||
+        activeJoystickInput.type !== "pointer" ||
+        activeJoystickInput.id !== event.pointerId) return;
+    event.preventDefault();
+    moveJoystick(event.clientX, event.clientY);
+  });
+  window.addEventListener("pointerup", (event) => endJoystick("pointer", event.pointerId));
+  window.addEventListener("pointercancel", (event) => endJoystick("pointer", event.pointerId));
+  joystickElement.addEventListener("lostpointercapture", (event) => endJoystick("pointer", event.pointerId));
 
   if (!window.PointerEvent) {
-    controlButtons.forEach((button) => {
-      button.addEventListener("touchstart", (event) => {
-        if (!isPlaying) return;
-        event.preventDefault();
-        Array.from(event.changedTouches).forEach((touch) => {
-          pressControl(button, `touch:${touch.identifier}`);
-        });
-      }, { passive: false });
-    });
+    joystickElement.addEventListener("touchstart", (event) => {
+      if (!event.changedTouches.length) return;
+      const touch = event.changedTouches[0];
+      if (!beginJoystick({ type: "touch", id: touch.identifier }, touch.clientX, touch.clientY)) return;
+      event.preventDefault();
+    }, { passive: false });
+    joystickElement.addEventListener("touchmove", (event) => {
+      if (!activeJoystickInput || activeJoystickInput.type !== "touch") return;
+      const touch = Array.from(event.changedTouches).find((candidate) =>
+        candidate.identifier === activeJoystickInput.id);
+      if (!touch) return;
+      event.preventDefault();
+      moveJoystick(touch.clientX, touch.clientY);
+    }, { passive: false });
 
     const releaseTouches = (event) => {
-      Array.from(event.changedTouches).forEach((touch) => releaseControl(`touch:${touch.identifier}`));
+      Array.from(event.changedTouches).forEach((touch) => endJoystick("touch", touch.identifier));
     };
     window.addEventListener("touchend", releaseTouches);
     window.addEventListener("touchcancel", releaseTouches);

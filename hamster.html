@@ -127,7 +127,7 @@
         <div><span>Level</span><strong id="escapeDifficulty">01</strong></div>
       </div>
       <div class="dash-stage" id="escapeStage">
-        <div class="dash-arena" id="escapeArena" tabindex="0" role="application" aria-label="Snack Dash. Use arrow keys, W A S D, or touch controls to move. Collect treats and avoid obstacles.">
+        <div class="dash-arena" id="escapeArena" tabindex="0" role="application" aria-label="Snack Dash. Use arrow keys, W A S D, or drag the virtual joystick to move. Collect treats and avoid obstacles.">
           <div class="dash-arena__path" aria-hidden="true"></div>
           <span class="dash-obstacle dash-obstacle--bowl" data-obstacle aria-label="Water bowl"><span aria-hidden="true">◉</span></span>
           <span class="dash-obstacle dash-obstacle--tunnel" data-obstacle aria-label="Toy tunnel"><span aria-hidden="true">◒</span></span>
@@ -143,12 +143,10 @@
         <div class="dash-toast" id="escapeToast" role="status" aria-live="polite"></div>
       </div>
       <div class="dash-controls">
-        <div class="dash-controls__copy"><strong>How to play</strong><span>Arrow keys or W A S D</span><small>On mobile, use the arrows. Keep collecting and steer around the obstacles.</small></div>
-        <div class="dash-dpad" role="group" aria-label="Touch movement controls">
-          <button type="button" class="dash-dpad__up" data-direction="up" aria-label="Move up">↑</button>
-          <button type="button" class="dash-dpad__left" data-direction="left" aria-label="Move left">←</button>
-          <button type="button" class="dash-dpad__down" data-direction="down" aria-label="Move down">↓</button>
-          <button type="button" class="dash-dpad__right" data-direction="right" aria-label="Move right">→</button>
+        <div class="dash-controls__copy"><strong>How to play</strong><span>Arrow keys or W A S D</span><small>On mobile, drag the joystick to steer. Release it to stop.</small></div>
+        <div class="dash-joystick" id="escapeJoystick" role="group" tabindex="0" aria-label="Virtual joystick. Drag the thumbstick to move the hamster.">
+          <span class="dash-joystick__groove" aria-hidden="true"></span>
+          <span class="dash-joystick__stick" id="escapeJoystickStick" aria-hidden="true"></span>
         </div>
         <button type="button" class="kingdom-button kingdom-button--start" id="escapeStart">Start Snack Dash</button>
       </div>
