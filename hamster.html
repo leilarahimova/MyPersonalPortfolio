@@ -114,58 +114,14 @@
       </div>
     </section>
 
-    <section class="snack-dash" aria-labelledby="snackDashTitle">
-      <div class="snack-dash__header">
-        <div><p class="kingdom-label">A LITTLE GAME FROM THE KINGDOM</p><h2 id="snackDashTitle">Snack Dash</h2><p>Guide the running hamster around the obstacles. Collect seeds, cheese, and golden treats before time runs out.</p></div>
-        <div class="snack-dash__record"><span>PERSONAL BEST</span><strong id="escapeBest">0</strong></div>
+    <section class="hamgame-invitation" aria-labelledby="hamgameInviteTitle">
+      <img src="hamstergame/sprites/burrow-hamster.png" alt="HamGame's tiny burrow explorer" loading="lazy" decoding="async">
+      <div>
+        <p class="kingdom-label">THE KINGDOM'S BIGGEST ADVENTURE</p>
+        <h2 id="hamgameInviteTitle">Ready for HamGame?</h2>
+        <p>Dig, fly, gather treasures, unlock new trails, and spend your hard-earned Hamstreuro in the HamStore.</p>
+        <a class="kingdom-button kingdom-button--start" href="hamgame.html">Enter HamGame <span aria-hidden="true">→</span></a>
       </div>
-      <div class="dash-hud" role="group" aria-label="Snack Dash game statistics">
-        <div><span>Snacks</span><strong id="escapeScore" aria-live="polite">0</strong></div>
-        <div><span>Time</span><strong><span id="escapeTime">60</span><small>s</small></strong></div>
-        <div><span>Combo</span><strong id="escapeCombo">x1</strong></div>
-        <div><span>Hearts</span><strong id="escapeLives">♥♥♥</strong></div>
-        <div><span>Level</span><strong id="escapeDifficulty">01</strong></div>
-      </div>
-      <div class="dash-stage" id="escapeStage">
-        <div class="dash-arena" id="escapeArena" tabindex="0" role="application" aria-label="Snack Dash. Use arrow keys, W A S D, or drag the virtual joystick to move. Collect treats and avoid obstacles.">
-          <div class="dash-arena__path" aria-hidden="true"></div>
-          <span class="dash-obstacle dash-obstacle--bowl" data-obstacle aria-label="Water bowl"><span aria-hidden="true">◉</span></span>
-          <span class="dash-obstacle dash-obstacle--tunnel" data-obstacle aria-label="Toy tunnel"><span aria-hidden="true">◒</span></span>
-          <span class="dash-obstacle dash-obstacle--wall" data-obstacle aria-label="Cage wall"><span aria-hidden="true">≋</span></span>
-          <div id="escapeItems" aria-hidden="true"></div>
-          <img class="dash-player" id="escapePlayer" src="hamster/running hamster.png" alt="Running hamster collecting treats" width="240" height="200">
-          <div class="dash-effects" id="escapeEffects" aria-live="polite" hidden></div>
-          <div class="dash-start-overlay" id="escapeStartOverlay"><img src="hamster/staying hamster.png" alt="" aria-hidden="true"><strong>Ready for a snack dash?</strong><small>Watch out for the bowl, tunnel, and cage wall!</small></div>
-        </div>
-        <div class="dash-gameover" id="escapeGameOver" role="status" aria-live="polite" hidden>
-          <span aria-hidden="true">🐹</span><p>TIME FOR A TREAT BREAK</p><h3 id="escapeGameOverTitle">Out of Snacks!</h3><span id="escapeGameOverMessage">Take a breath, little explorer.</span><button type="button" class="kingdom-button kingdom-button--light" id="escapeAgain">Dash again</button>
-        </div>
-        <div class="dash-toast" id="escapeToast" role="status" aria-live="polite"></div>
-      </div>
-      <div class="dash-controls">
-        <div class="dash-controls__copy"><strong>How to play</strong><span>Arrow keys or W A S D</span><small>On mobile, drag the joystick to steer. Release it to stop.</small></div>
-        <div class="dash-joystick" id="escapeJoystick" role="group" tabindex="0" aria-label="Virtual joystick. Drag the thumbstick to move the hamster.">
-          <span class="dash-joystick__groove" aria-hidden="true"></span>
-          <span class="dash-joystick__stick" id="escapeJoystickStick" aria-hidden="true"></span>
-        </div>
-        <button type="button" class="kingdom-button kingdom-button--start" id="escapeStart">Start Snack Dash</button>
-      </div>
-      <div class="dash-guide" aria-label="Snack and power-up values">
-        <span><b>🌻</b><strong>Sunflower seed</strong><small>+1 point</small></span>
-        <span><b>🧀</b><strong>Cheese</strong><small>+3 points</small></span>
-        <span><b>✨</b><strong>Golden treat</strong><small>+5 points</small></span>
-        <span><b>⚡</b><strong>Speed boost</strong><small>Run faster</small></span>
-        <span><b>2×</b><strong>Double points</strong><small>Twice the snacks</small></span>
-        <span><b>🧲</b><strong>Magnet treat</strong><small>Snacks come closer</small></span>
-      </div>
-      <section class="dash-achievements" id="achievementCabinet" aria-labelledby="achievementTitle" hidden>
-        <div><p class="kingdom-label">A LITTLE SOMETHING TO WORK TOWARD</p><h3 id="achievementTitle">Hamster achievements</h3><p id="achievementProgress">Snacks collected: <span id="lifetimeSnacks">0</span></p></div>
-        <ul>
-          <li id="achievementCollector" aria-label="Snack Collector achievement, locked"><span aria-hidden="true">🌻</span><strong>Snack Collector</strong><small>Collect 50 snacks</small><b aria-hidden="true">🔒</b></li>
-          <li id="achievementLegend" aria-label="Hamster Legend achievement, locked"><span aria-hidden="true">👑</span><strong>Hamster Legend</strong><small>Collect 100 snacks</small><b aria-hidden="true">🔒</b></li>
-          <li id="achievementMaster" aria-label="Cage Escape Master achievement, locked"><span aria-hidden="true">🏆</span><strong>Cage Escape Master</strong><small>Complete every achievement</small><b aria-hidden="true">🔒</b></li>
-        </ul>
-      </section>
     </section>
   </main>
 
@@ -188,6 +144,5 @@
   </footer>
   <script src="js/main.js"></script>
   <script src="js/wheel-navigation.js"></script>
-  <script src="js/hamster-game.js"></script>
 </body>
 </html>

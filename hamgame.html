@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5ead5">
+  <meta name="description" content="Play HamGame: dig, fly, gather treasures, and visit the HamStore in a hamster adventure.">
+  <title>HamGame | Leyla Rahimova</title>
+  <link rel="stylesheet" href="css/hamgame.css">
+</head>
+<body>
+  <main class="hamgame" id="hamGame">
+    <header class="game-topbar">
+      <a class="game-brand" href="hamster.html" aria-label="Return to My Hamster page">
+        <img src="hamster/running hamster.png" alt="" width="58" height="48">
+        <span><strong>HamGame</strong><small>A tiny kingdom adventure</small></span>
+      </a>
+      <div class="game-wallet" aria-label="Player stats">
+        <span>🪙 <b id="walletCurrency">0</b><small>Hamstreuro</small></span>
+        <span>⭐ <b id="walletXp">0</b><small>XP</small></span>
+        <span>♥ <b id="walletHearts">3</b><small>Hearts</small></span>
+        <span>🗺️ <b id="walletLevel">Map</b><small>Current</small></span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-button" id="soundButton" type="button" aria-pressed="false" aria-label="Turn sound on">🔇</button>
+        <button class="icon-button" id="settingsButton" type="button" aria-label="Open settings">⚙️</button>
+        <a class="icon-button exit-button" href="hamster.html" aria-label="Exit HamGame">✕</a>
+      </div>
+    </header>
+
+    <section class="view view--map" id="mapView" aria-labelledby="mapTitle">
+      <div class="map-heading">
+        <p class="eyebrow">WELCOME TO THE BURROW</p>
+        <h1 id="mapTitle">Choose your next adventure</h1>
+        <p>Every little journey earns treats, treasure, and a place in the kingdom.</p>
+      </div>
+      <div class="world-map">
+        <div class="map-trail" aria-hidden="true"></div>
+        <button class="level-card level-card--one" type="button" data-open-level="1">
+          <span class="level-card__badge">01</span><span class="level-card__emoji" aria-hidden="true">⛏️</span>
+          <strong>Burrow Below</strong><small>Dig to the exit door</small><span class="level-card__state" data-level-state="1"></span>
+        </button>
+        <button class="level-card level-card--two" type="button" data-open-level="2">
+          <span class="level-card__badge">02</span><span class="level-card__emoji" aria-hidden="true">🪽</span>
+          <strong>Cloudberry Skies</strong><small>Flap through the clouds</small><span class="level-card__state" data-level-state="2"></span>
+        </button>
+        <button class="level-card level-card--three" type="button" data-open-level="3">
+          <span class="level-card__badge">03</span><span class="level-card__emoji" aria-hidden="true">🌾</span>
+          <strong>Harvest Hop</strong><small>Catch treats, dodge trouble</small><span class="level-card__state" data-level-state="3"></span>
+        </button>
+        <button class="level-card level-card--store" type="button" id="openStore">
+          <span class="level-card__emoji" aria-hidden="true">🏠</span><strong>HamStore</strong><small>Spend your Hamstreuro</small><span class="level-card__state">ALWAYS OPEN</span>
+        </button>
+      </div>
+      <section class="achievement-shelf" aria-labelledby="achievementHeading">
+        <div><p class="eyebrow">LITTLE VICTORIES</p><h2 id="achievementHeading">Achievements</h2></div>
+        <ul id="achievementList"></ul>
+      </section>
+    </section>
+
+    <section class="view view--store" id="storeView" aria-labelledby="storeTitle" hidden>
+      <div class="store-heading">
+        <button class="back-link" type="button" data-return-map>← World map</button>
+        <div><p class="eyebrow">A LITTLE SOMETHING FOR YOUR BURROW</p><h1 id="storeTitle">Welcome to the HamStore</h1></div>
+        <img src="hamstergame/sprites/shop-hamster.png" alt="Cropped HamStore shopkeeper sprite">
+      </div>
+      <div class="store-filters" role="group" aria-label="Shop categories">
+        <button class="filter-chip is-selected" type="button" data-store-filter="all">Everything</button>
+        <button class="filter-chip" type="button" data-store-filter="food">Food</button>
+        <button class="filter-chip" type="button" data-store-filter="decor">Decorations</button>
+        <button class="filter-chip" type="button" data-store-filter="accessory">Accessories</button>
+        <button class="filter-chip" type="button" data-store-filter="collectible">Collectibles</button>
+      </div>
+      <div class="store-grid" id="storeGrid"></div>
+      <p class="store-note" id="storeMessage" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="view view--play" id="playView" aria-label="HamGame level" hidden>
+      <div class="play-toolbar">
+        <button class="back-link" type="button" id="mapButton">← Map</button>
+        <div><span class="eyebrow" id="levelKicker">LEVEL 1</span><strong id="levelName">Burrow Below</strong></div>
+        <div class="play-actions">
+          <button class="tool-button" id="pauseButton" type="button" aria-label="Pause game">Ⅱ <span>Pause</span></button>
+          <button class="tool-button" id="restartButton" type="button" aria-label="Restart level">↻ <span>Restart</span></button>
+        </div>
+      </div>
+      <div class="play-stage">
+        <canvas id="gameCanvas" width="960" height="600" tabindex="0" aria-label="HamGame level gameplay"></canvas>
+        <div class="stage-message" id="stageMessage" role="status" aria-live="polite"></div>
+        <div class="play-joystick" id="playJoystick" role="group" aria-label="Virtual joystick. Drag the stick to steer.">
+          <span class="play-joystick__groove" aria-hidden="true"></span>
+          <span class="play-joystick__stick" id="playJoystickStick" aria-hidden="true"></span>
+        </div>
+        <div class="tap-hint" id="tapHint" hidden>Tap anywhere to flap</div>
+      </div>
+      <div class="play-status">
+        <span id="objectiveText">Dig down to find the exit.</span>
+        <span id="levelScore">Found: 0</span>
+      </div>
+    </section>
+
+    <section class="view view--complete" id="completeView" aria-labelledby="completeTitle" hidden>
+      <div class="complete-card">
+        <span class="complete-burst" aria-hidden="true">✦</span>
+        <img src="hamster/staying hamster.png" alt="" width="110" height="95">
+        <p class="eyebrow">PAWSOME WORK</p><h1 id="completeTitle">Level complete!</h1>
+        <p id="completeCopy">Your little explorer made it home.</p>
+        <div class="reward-row"><span>⭐ XP earned <b id="rewardXp">0</b></span><span>🪙 Hamstreuro earned <b id="rewardCoins">0</b></span><span>🎁 Bonuses <b id="rewardBonuses">0</b></span></div>
+        <div class="complete-actions">
+          <button class="primary-button" id="nextLevelButton" type="button">Next level →</button>
+          <button class="secondary-button" id="replayButton" type="button">Play again</button>
+          <button class="text-button" type="button" data-return-map>World map</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view view--failed" id="failedView" aria-labelledby="failedTitle" hidden>
+      <div class="complete-card">
+        <span class="complete-fail" aria-hidden="true">🐹</span>
+        <p class="eyebrow">THAT'S PART OF THE ADVENTURE</p><h1 id="failedTitle">A little setback</h1>
+        <p id="failedCopy">Take a breath and try again.</p>
+        <div class="complete-actions">
+          <button class="primary-button" id="retryButton" type="button">Try again ↻</button>
+          <button class="secondary-button" type="button" data-return-map>World map</button>
+        </div>
+      </div>
+    </section>
+
+    <dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle">
+      <form method="dialog">
+        <button class="dialog-close" aria-label="Close settings">×</button>
+        <p class="eyebrow">MAKE YOURSELF AT HOME</p><h2 id="settingsTitle">HamGame settings</h2>
+        <label class="setting-row"><span><strong>Sound effects</strong><small>Soft chimes for little victories</small></span><input id="soundSetting" type="checkbox"></label>
+        <label class="setting-row"><span><strong>Reduced motion</strong><small>Keep animations gentle</small></span><input id="motionSetting" type="checkbox"></label>
+        <button class="secondary-button settings-reset" id="resetSaveButton" type="button">Reset saved game</button>
+      </form>
+    </dialog>
+
+    <div class="pause-screen" id="pauseScreen" hidden>
+      <div class="pause-card"><p class="eyebrow">THE HAMSTER IS CATCHING ITS BREATH</p><h2>Game paused</h2><button class="primary-button" id="resumeButton" type="button">Keep playing</button></div>
+    </div>
+    <div class="toast" id="gameToast" role="status" aria-live="polite"></div>
+  </main>
+  <script src="js/hamgame.js"></script>
+</body>
+</html>

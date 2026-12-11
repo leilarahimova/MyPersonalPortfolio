@@ -1,18 +1,19 @@
 # Leyla Rahimova Personal Portfolio
 
-A responsive personal portfolio built with HTML, CSS, and JavaScript for the SITE 1101 Individual Project. The design follows a warm hamster-inspired journey, beginning with an animated introduction and continuing through five connected rooms.
+A responsive personal portfolio built with HTML, CSS, and JavaScript for the SITE 1101 Individual Project. The design follows a warm hamster-inspired journey, beginning with an animated introduction and continuing through the portfolio pages and a standalone hamster adventure game.
 
 ## Pages
 
 - `index.html` - home page and animated intro
 - `about.html` - background, skills, and interactive learning journey
 - `projects.html` - four collectible project milestones: Logic Gates, Hour of AI & Code, EV3 Robotics, and the personal portfolio
-- `hamster.html` - the warm, story-led hamster kingdom, its quiet portfolio guide, Spiderhamster chapters, daily photo stories, and the playable Snack Dash
+- `hamster.html` - the warm, story-led hamster kingdom, its quiet portfolio guide, Spiderhamster chapters, daily photo stories, and the HamGame launch
+- `hamgame.html` - the full-screen HamGame world map, three adventures, persistent progress, and HamStore
 - `memories.html` - a scrapbook-style journal of individual photo memories and personal stories
 
 ## Run locally
 
-Open `index.html` directly in a browser or use a local server such as the VS Code Live Server extension. The shared wheel navigation links all five pages; the intro appears on the first Home visit in a browser session.
+Open `index.html` directly in a browser or use a local server such as the VS Code Live Server extension. The shared wheel navigation links the five portfolio pages; the intro appears on the first Home visit in a browser session. HamGame opens as a separate responsive page and stores progress, currency, achievements, purchases, and settings in browser local storage.
 
 ## Deploy with GitHub Pages
 
@@ -27,13 +28,15 @@ This is a static site and does not require a build step. In the repository setti
 - `js/wheel-navigation.js` - shared accessible navigation, wheel motion, and page transitions
 - `hamster/` - hamster poses, separate left- and right-facing game sprites, wheel illustrations, the HEIC master rim, and its centered transparent PNG web render
 - `myhamster/` - original hamster photos and optimized JPEGs used by the kingdom stories, including the off-duty resting photo
-- `css/classified-hamster.css` and `js/hamster-game.js` - page-specific warm styling and the Snack Dash game with levels, power-ups, high scores, and hidden achievements
+- `css/classified-hamster.css` - page-specific warm styling for the hamster kingdom and HamGame invitation
+- `css/hamgame.css` and `js/hamgame.js` - responsive HamGame interface, canvas adventures, virtual joystick and keyboard controls, saved progression, achievements, and store
+- `hamstergame/sprites/` - extracted, individual gameplay and shop sprite crops; raw source sheets are not used in the runtime
 - `project 1,2,3/` - project photos, including optimized browser-ready JPEGs for the Hour of AI & Code and EV3 Robotics images
 - `memories/` - optimized browser-ready JPEGs for the supplied memory photos
 
 ## Technologies
 
-HTML5, CSS3, and vanilla JavaScript, deployed as a static site with GitHub Pages.
+HTML5, CSS3, Canvas 2D, and vanilla JavaScript, deployed as a static site with GitHub Pages. No build step or external runtime dependency is required.
 
 ## AI-assisted development
 
