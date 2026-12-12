@@ -7,6 +7,12 @@
   const context = canvas.getContext("2d");
   const W = canvas.width;
   const H = canvas.height;
+  const SKY_GRAVITY = 460;
+  const SKY_FLAP_IMPULSE = 350;
+  const SKY_MAX_RISE_SPEED = -400;
+  const SKY_MIN_FLAP_SPEED = -280;
+  const SKY_MAX_FALL_SPEED = 300;
+  const BURROW_STATE = { IDLE: "idle", WALKING: "walking" };
   const STORE_KEY = "leylaHamGameSaveV1";
   const SETTINGS_KEY = "leylaHamGameSettingsV1";
   const views = {
@@ -37,8 +43,11 @@
     soundButton: document.getElementById("soundButton")
   };
   const spritePaths = {
-    burrowHamster: "hamstergame/sprites/burrow-hamster.png",
-    burrowDigger: "hamstergame/sprites/burrow-digger.png",
+    l1Stand: "hamstergame/sprites/l1-stand.png",
+    l1Walk1: "hamstergame/sprites/l1-walk-1.png",
+    l1Walk2: "hamstergame/sprites/l1-walk-2.png",
+    l1Underground1: "hamstergame/sprites/l1-underground-1.png",
+    l1Underground2: "hamstergame/sprites/l1-underground-2.png",
     burrowDoor: "hamstergame/sprites/burrow-door.png",
     rock: "hamstergame/sprites/hazard-rock.png",
     spikes: "hamstergame/sprites/hazard-spikes.png",
@@ -54,12 +63,7 @@
     skyHamster: "hamstergame/sprites/sky-hamster.png",
     pipe: "hamstergame/sprites/sky-pipe.png",
     skyCloud: "hamstergame/sprites/sky-cloud.png",
-    skyCoin: "hamstergame/sprites/sky-coin.png",
     skyStar: "hamstergame/sprites/sky-star.png",
-    skyCheese: "hamstergame/sprites/sky-cheese.png",
-    skyXp: "hamstergame/sprites/sky-xp.png",
-    skyRock: "hamstergame/sprites/sky-rock.png",
-    skySpikes: "hamstergame/sprites/sky-spikes.png",
     harvestHamster: "hamstergame/sprites/harvest-hamster.png",
     harvestCoin: "hamstergame/sprites/harvest-coin.png",
     harvestStar: "hamstergame/sprites/harvest-star.png",
@@ -77,9 +81,7 @@
     storeWheel: "hamstergame/sprites/store-wheel.png",
     storeTunnel: "hamstergame/sprites/store-tunnel.png",
     storeWaterBottle: "hamstergame/sprites/store-water-bottle.png",
-    storePlayhouse: "hamstergame/sprites/store-playhouse.png",
-    runningRight: "hamster/running hamster.png",
-    runningLeft: "hamster/running hamster mirror.png"
+    storePlayhouse: "hamstergame/sprites/store-playhouse.png"
   };
   const sprites = Object.fromEntries(Object.entries(spritePaths).map(([name, src]) => {
     const image = new Image();
@@ -219,7 +221,7 @@
       button.disabled = !unlocked;
       button.classList.toggle("is-completed", complete);
       button.classList.toggle("is-unlocked", unlocked);
-      state.textContent = complete ? "✓ COMPLETED" : unlocked ? "READY TO PLAY" : "🔒 LOCKED";
+      state.textContent = complete ? "✓ TRAIL EXPLORED" : unlocked ? "✦ ENTER THE BURROW" : "VEILED BY FOG";
       button.setAttribute("aria-label", `Level ${level}, ${complete ? "completed" : unlocked ? "unlocked" : "locked"}`);
     });
   }
@@ -281,6 +283,18 @@
     return true;
   }
 
+  function drawSpriteMirrored(name, x, y, width, height, alpha) {
+    const image = sprites[name];
+    if (!image || !image.complete || !image.naturalWidth) return false;
+    context.save();
+    if (alpha !== undefined) context.globalAlpha = alpha;
+    context.translate(x + width, y);
+    context.scale(-1, 1);
+    context.drawImage(image, 0, 0, width, height);
+    context.restore();
+    return true;
+  }
+
   function startLevel(level) {
     if (level > save.unlockedLevel) {
       announce("Finish the previous trail to unlock this level.");
@@ -302,12 +316,12 @@
     ui.joystick.hidden = level === 2;
     ui.objective.textContent = [
       "",
-      "Use the joystick or Arrow/WASD to dig to the key and exit.",
-      "Space or tap to flap. Avoid pipes, rocks, and spikes.",
+      "Use the joystick or Arrow/WASD to dig. Follow the glimmers to the key and old root door.",
+      "Space or tap to flap. Collect stars in the pipe gaps for Hamstreuro and XP.",
       "Use the joystick or Arrow/WASD to catch 15 good harvests."
     ][level];
-    ui.score.textContent = level === 2 ? "Gates: 0 / 8" : level === 3 ? "Harvests: 0 / 15" : "Bonuses: 0";
-    ui.stage.textContent = level === 2 ? "Tap or press Space to flap!" : level === 1 ? "A key opens the burrow door." : "Catch the good things. Keep clear of the rest!";
+    ui.score.textContent = level === 2 ? "Stars: 0 · Gates: 0 / 8" : level === 3 ? "Harvests: 0 / 15" : "Bonuses: 0";
+    ui.stage.textContent = level === 2 ? "Tap or press Space to flap!" : level === 1 ? "A faint glimmer marks the first hidden room." : "Catch the good things. Keep clear of the rest!";
     scene = createScene(level);
     showView("play");
     updateWallet();
@@ -317,58 +331,56 @@
 
   function createScene(level) {
     if (level === 1) {
-      const cols = 30;
-      const rows = 14;
-      const dirt = Array.from({ length: rows }, () => Array(cols).fill(true));
+      const terrain = createBurrowTerrain();
       return {
-        player: { x: 480, y: 118, radius: 22, direction: 1 },
-        cols, rows, dirt, particles: [], items: [
+        player: { x: 480, y: 126, radius: 21, direction: 1, state: BURROW_STATE.IDLE, animationTime: 0 },
+        ...terrain, particles: [], pickups: [], items: [
           { type: "key", x: 160, y: 270, value: 1 },
           { type: "coin", x: 340, y: 200, value: 4 },
-          { type: "star", x: 540, y: 295, value: 8 },
-          { type: "xp", x: 180, y: 440, value: 12 },
-          { type: "cheese", x: 680, y: 405, value: 6 },
-          { type: "gem", x: 765, y: 325, value: 18 }
+          { type: "star", x: 510, y: 307, value: 8 },
+          { type: "xp", x: 180, y: 437, value: 12 },
+          { type: "cheese", x: 680, y: 396, value: 6 },
+          { type: "gem", x: 765, y: 320, value: 18 },
+          { type: "gem", x: 92, y: 510, value: 24, secret: true }
         ],
         hazards: [
-          { type: "rock", x: 325, y: 235, radius: 25 },
-          { type: "bomb", x: 620, y: 250, radius: 22 },
-          { type: "spikes", x: 450, y: 385, radius: 28 },
-          { type: "ghost", x: 705, y: 195, radius: 24 },
-          { type: "spider", x: 370, y: 480, radius: 24 }
+          { type: "rock", x: 98, y: 365, radius: 25 },
+          { type: "bomb", x: 580, y: 428, radius: 22 },
+          { type: "spikes", x: 355, y: 483, radius: 28 },
+          { type: "ghost", x: 630, y: 246, radius: 24 },
+          { type: "spider", x: 407, y: 403, radius: 24 }
         ],
         hasKey: false,
         digCount: 0,
-        hitCooldown: 0
+        hitCooldown: 0,
+        doorOpenTime: 0,
+        leaving: false,
+        exitTimer: 0
       };
     }
     if (level === 2) {
       const gates = [];
       for (let i = 0; i < 8; i += 1) {
-        const gapY = 150 + Math.random() * 220;
+        const gapY = 105 + Math.random() * 190;
+        const gap = 250;
         gates.push({
           x: 1020 + i * 320,
           gapY,
-          gap: 205,
-          item: ["skyCoin", "skyStar", "skyCheese", "skyXp"][i % 4],
+          gap,
+          starY: gapY + 45 + Math.random() * (gap - 90),
+          item: "skyStar",
           taken: false,
           passed: false
         });
       }
       return {
-        player: { x: 226, y: 300, vy: 0, radius: 25 },
+        player: { x: 226, y: 300, vy: 0, rotation: 0, radius: 25 },
         gates,
-        hazards: [
-          { type: "skyRock", x: 1370, y: 112, radius: 27 },
-          { type: "skySpikes", x: 1870, y: 494, radius: 34 },
-          { type: "skyRock", x: 2430, y: 115, radius: 27 },
-          { type: "skySpikes", x: 2990, y: 492, radius: 34 }
-        ],
         scroll: 0, score: 0, started: false, skyBonuses: 0
       };
     }
     return {
-      player: { x: 480, y: 523, radius: 27, direction: 1 },
+      player: { x: 480, y: 523, radius: 27, direction: 1, vx: 0 },
       falling: [],
       spawnIn: .5,
       collected: 0,
@@ -392,73 +404,219 @@
     rafId = window.requestAnimationFrame(frame);
   }
 
-  function cellAt(x, y) {
-    const col = Math.floor(x / 32);
-    const row = Math.floor((y - 152) / 32);
-    return { col, row };
+  function createBurrowTerrain() {
+    const cellSize = 4;
+    const cols = W / cellSize;
+    const rows = H / cellSize;
+    const dirt = new Uint8Array(cols * rows);
+    for (let y = 0; y < rows; y += 1) {
+      for (let x = 0; x < cols; x += 1) {
+        const surface = 38 + Math.sin(x * .045) * 1.4 + Math.sin(x * .013) * 1.8;
+        if (y >= surface) dirt[y * cols + x] = 1;
+      }
+    }
+
+    const soilCanvas = document.createElement("canvas");
+    soilCanvas.width = W;
+    soilCanvas.height = H;
+    const soil = soilCanvas.getContext("2d");
+    const ground = soil.createLinearGradient(0, 144, 0, H);
+    ground.addColorStop(0, "#b47a45");
+    ground.addColorStop(.24, "#95603a");
+    ground.addColorStop(1, "#70482f");
+    soil.fillStyle = ground;
+    soil.beginPath();
+    soil.moveTo(0, 154);
+    for (let x = 0; x <= W; x += 24) {
+      soil.lineTo(x, 152 + Math.sin(x * .018) * 5 + Math.sin(x * .051) * 2);
+    }
+    soil.lineTo(W, H);
+    soil.lineTo(0, H);
+    soil.closePath();
+    soil.fill();
+    for (let y = 170; y < H; y += 15) {
+      for (let x = 8; x < W; x += 19) {
+        const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+        const random = seed - Math.floor(seed);
+        soil.fillStyle = random > .72 ? "rgba(231,184,121,.18)" : "rgba(62,39,26,.12)";
+        soil.beginPath();
+        soil.ellipse(x + random * 11, y + random * 8, 1.3 + random * 2, .8 + random * 1.2, random, 0, Math.PI * 2);
+        soil.fill();
+      }
+    }
+    soil.fillStyle = "#81945c";
+    soil.fillRect(0, 144, W, 13);
+    soil.fillStyle = "#a9b878";
+    soil.fillRect(0, 144, W, 4);
+    for (let x = 7; x < W; x += 25) {
+      soil.strokeStyle = x % 2 ? "#74894f" : "#91a66a";
+      soil.lineWidth = 2;
+      soil.beginPath();
+      soil.moveTo(x, 149);
+      soil.quadraticCurveTo(x + 4, 141, x + 7, 139 + (x % 3) * 2);
+      soil.stroke();
+    }
+
+    return { cellSize, cols, rows, dirt, soilCanvas };
+  }
+
+  function carveBurrowAt(terrain, x, y, radius) {
+    const cellSize = terrain.cellSize;
+    const minX = Math.max(0, Math.floor((x - radius - 4) / cellSize));
+    const maxX = Math.min(terrain.cols - 1, Math.ceil((x + radius + 4) / cellSize));
+    const minY = Math.max(0, Math.floor((y - radius - 4) / cellSize));
+    const maxY = Math.min(terrain.rows - 1, Math.ceil((y + radius + 4) / cellSize));
+    for (let row = minY; row <= maxY; row += 1) {
+      for (let col = minX; col <= maxX; col += 1) {
+        const dx = (col + .5) * cellSize - x;
+        const dy = (row + .5) * cellSize - y;
+        const angle = Math.atan2(dy, dx);
+        const edge = radius * (1 + .1 * Math.sin(angle * 4 + x * .027 + y * .019) + .05 * Math.sin(angle * 7 - y * .031));
+        if (dx * dx + dy * dy < edge * edge) terrain.dirt[row * terrain.cols + col] = 0;
+      }
+    }
+
+    const soil = terrain.soilCanvas.getContext("2d");
+    soil.save();
+    soil.globalCompositeOperation = "destination-out";
+    soil.beginPath();
+    for (let i = 0; i <= 36; i += 1) {
+      const angle = i / 36 * Math.PI * 2;
+      const edge = radius * (1 + .1 * Math.sin(angle * 4 + x * .027 + y * .019) + .05 * Math.sin(angle * 7 - y * .031));
+      const px = x + Math.cos(angle) * edge;
+      const py = y + Math.sin(angle) * edge * .94;
+      if (i === 0) soil.moveTo(px, py);
+      else soil.lineTo(px, py);
+    }
+    soil.closePath();
+    soil.fill();
+    soil.restore();
   }
 
   function isDirtAt(x, y) {
-    const cell = cellAt(x, y);
-    return cell.row >= 0 && cell.row < scene.rows &&
-      cell.col >= 0 && cell.col < scene.cols && scene.dirt[cell.row][cell.col];
+    const col = Math.floor(x / scene.cellSize);
+    const row = Math.floor(y / scene.cellSize);
+    return col >= 0 && row >= 0 && col < scene.cols && row < scene.rows &&
+      scene.dirt[row * scene.cols + col] === 1;
   }
 
   function digNear(x, y) {
+    const p = scene.player;
+    const radius = 42;
     let cleared = 0;
-    const center = cellAt(x, y);
-    for (let row = center.row - 1; row <= center.row + 1; row += 1) {
-      for (let col = center.col - 1; col <= center.col + 1; col += 1) {
-        if (row < 0 || row >= scene.rows || col < 0 || col >= scene.cols || !scene.dirt[row][col]) continue;
-        scene.dirt[row][col] = false;
+    const cellSize = scene.cellSize;
+    const minX = Math.max(0, Math.floor((x - radius - 4) / cellSize));
+    const maxX = Math.min(scene.cols - 1, Math.ceil((x + radius + 4) / cellSize));
+    const minY = Math.max(0, Math.floor((y - radius - 4) / cellSize));
+    const maxY = Math.min(scene.rows - 1, Math.ceil((y + radius + 4) / cellSize));
+    for (let row = minY; row <= maxY; row += 1) {
+      for (let col = minX; col <= maxX; col += 1) {
+        const index = row * scene.cols + col;
+        if (!scene.dirt[index]) continue;
+        const dx = (col + .5) * cellSize - x;
+        const dy = (row + .5) * cellSize - y;
+        const angle = Math.atan2(dy, dx);
+        const edge = radius * (1 + .1 * Math.sin(angle * 4 + x * .027 + y * .019) + .05 * Math.sin(angle * 7 - y * .031));
+        if (dx * dx + dy * dy >= edge * edge) continue;
+        scene.dirt[index] = 0;
         cleared += 1;
-        scene.particles.push({
-          x: col * 32 + 16,
-          y: 152 + row * 32 + 16,
-          vx: (Math.random() - .5) * 70,
-          vy: -Math.random() * 55,
-          life: .42 + Math.random() * .28,
-          size: 2 + Math.random() * 4
-        });
       }
     }
-    if (cleared) {
-      scene.digCount += cleared;
-      session.dug += cleared;
-      session.score += cleared;
-      if (!save.achievements.includes("first-dig")) awardAchievement("first-dig");
-      if (scene.digCount >= 60) awardAchievement("tunnel-expert");
-      if (scene.digCount % 10 < cleared) playSound(210);
-      ui.score.textContent = `Dirt cleared: ${scene.digCount}`;
+    if (!cleared) return 0;
+    carveBurrowAt(scene, x, y, radius);
+    const debrisCount = Math.min(12, Math.ceil(cleared / 12));
+    for (let i = 0; i < debrisCount; i += 1) {
+      scene.particles.push({
+        kind: i % 4 === 0 ? "dust" : "soil",
+        x: x + (Math.random() - .5) * 30,
+        y: y + (Math.random() - .5) * 28,
+        vx: (Math.random() - .5) * 95,
+        vy: -25 - Math.random() * 90,
+        life: .38 + Math.random() * .38,
+        maxLife: .76,
+        size: 2 + Math.random() * 4,
+        rotation: Math.random() * Math.PI,
+        spin: (Math.random() - .5) * 8,
+        color: ["#bd8b52", "#d0a16a", "#885638"][i % 3]
+      });
     }
+    scene.digCount += Math.max(1, Math.floor(cleared / 14));
+    session.dug += Math.max(1, Math.floor(cleared / 14));
+    session.score += Math.max(1, Math.floor(cleared / 14));
+    if (!save.achievements.includes("first-dig")) awardAchievement("first-dig");
+    if (scene.digCount >= 60) awardAchievement("tunnel-expert");
+    if (scene.digCount % 10 < Math.max(1, Math.floor(cleared / 14))) playSound(210);
+    ui.score.textContent = `Dirt cleared: ${scene.digCount}`;
+    return cleared;
   }
 
   function burrowTouchesDirt(x, y) {
-    const r = scene.player.radius - 3;
-    return isDirtAt(x - r, y - r) || isDirtAt(x + r, y - r) ||
-      isDirtAt(x - r, y + r) || isDirtAt(x + r, y + r);
+    const radius = scene.player.radius - 3;
+    if (isDirtAt(x, y)) return true;
+    for (let sample = 0; sample < 8; sample += 1) {
+      const angle = sample * Math.PI / 4;
+      if (isDirtAt(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius)) return true;
+    }
+    return false;
   }
 
   function updateBurrow(dt) {
+    if (scene.leaving) {
+      scene.exitTimer += dt;
+      const p = scene.player;
+      const progress = Math.min(1, dt * 3.2);
+      p.x += (855 - p.x) * progress;
+      p.y += (525 - p.y) * progress;
+      p.direction = -1;
+      setBurrowState(p, BURROW_STATE.WALKING, dt);
+      scene.particles = scene.particles.filter((particle) => {
+        particle.life -= dt;
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.vy += 90 * dt;
+        particle.rotation += particle.spin * dt;
+        return particle.life > 0;
+      });
+      if (scene.exitTimer >= (reducedMotion ? .18 : .82)) completeLevel();
+      return;
+    }
     const p = scene.player;
+    scene.doorOpenTime = scene.hasKey ? Math.min(1, scene.doorOpenTime + dt / .6) : 0;
     const input = readDirection();
+    const moving = Math.hypot(input.x, input.y) > .12;
     const speed = 180;
+    const oldX = p.x;
+    const oldY = p.y;
     const nextX = clamp(p.x + input.x * speed * dt, p.radius, W - p.radius);
     const nextY = clamp(p.y + input.y * speed * dt, p.radius, H - p.radius);
-    if (input.x) p.direction = input.x < 0 ? -1 : 1;
-    if (nextY > 152 && burrowTouchesDirt(nextX, nextY)) {
-      digNear(nextX, nextY);
+    if (Math.abs(input.x) > .12) p.direction = input.x < 0 ? -1 : 1;
+    let dug = 0;
+    if (moving && nextY > 152 && burrowTouchesDirt(nextX, nextY)) {
+      dug = digNear(nextX, nextY);
     }
     if (!burrowTouchesDirt(nextX, p.y)) p.x = nextX;
     if (!burrowTouchesDirt(p.x, nextY)) p.y = nextY;
     if (p.y < 152) p.y = Math.min(nextY, 152);
+    const moved = distance(oldX, oldY, p.x, p.y) > .1;
+    const nextState = moved ? BURROW_STATE.WALKING : BURROW_STATE.IDLE;
+    setBurrowState(p, nextState, dt);
 
-    scene.particles = scene.particles.filter((particle) => {
-      particle.life -= dt;
-      particle.x += particle.vx * dt;
-      particle.y += particle.vy * dt;
-      particle.vy += 90 * dt;
-      return particle.life > 0;
+    if (moving && (moved || dug)) {
+      scene.particles = scene.particles.filter((particle) => {
+        particle.life -= dt;
+        particle.x += particle.vx * dt;
+        particle.y += particle.vy * dt;
+        particle.vy += 90 * dt;
+        particle.rotation += particle.spin * dt;
+        return particle.life > 0;
+      });
+    } else {
+      scene.particles.length = 0;
+    }
+    scene.pickups = scene.pickups.filter((pickup) => {
+      pickup.life -= dt;
+      pickup.y -= 24 * dt;
+      return pickup.life > 0;
     });
     scene.hitCooldown = Math.max(0, scene.hitCooldown - dt);
     collectBurrowItems();
@@ -468,16 +626,52 @@
         break;
       }
     }
-    if (scene.hasKey && distance(p.x, p.y, 855, 535) < 70) completeLevel();
+    if (scene.hasKey && distance(p.x, p.y, 855, 535) < 70) {
+      scene.leaving = true;
+      scene.exitTimer = 0;
+      ui.stage.textContent = "The old root door opens. Follow the golden light!";
+      for (let i = 0; i < 16; i += 1) {
+        scene.particles.push({
+          kind: "dust",
+          x: 855 + (Math.random() - .5) * 70,
+          y: 525 + (Math.random() - .5) * 70,
+          vx: (Math.random() - .5) * 80,
+          vy: -25 - Math.random() * 65,
+          life: .5 + Math.random() * .45,
+          maxLife: .95,
+          size: 2 + Math.random() * 5,
+          rotation: 0,
+          spin: 0,
+          color: "#f4d18c"
+        });
+      }
+      playSound(780);
+    }
+  }
+
+  function setBurrowState(player, state, dt) {
+    if (state === BURROW_STATE.IDLE) {
+      player.state = state;
+      player.animationTime = 0;
+      return;
+    }
+    if (player.state === state) player.animationTime += dt;
+    else {
+      player.state = state;
+      player.animationTime = 0;
+    }
   }
 
   function collectBurrowItems() {
     scene.items = scene.items.filter((item) => {
-      if (distance(scene.player.x, scene.player.y, item.x, item.y) > 34) return true;
+      if (isDirtAt(item.x, item.y) ||
+          distance(scene.player.x, scene.player.y, item.x, item.y) > 34) return true;
+      scene.pickups.push({ x: item.x, y: item.y, life: .65, type: item.type });
       if (item.type === "key") {
         scene.hasKey = true;
         session.bonuses += 1;
         ui.stage.textContent = "Key found! The exit door is open.";
+        announce("The key hums softly—the old root door is awake!");
         playSound(620);
       } else if (item.type === "xp") {
         awardXp(item.value);
@@ -488,6 +682,7 @@
         if (item.type === "gem") awardAchievement("treasure-collector");
       }
       session.score += 1;
+      if (item.secret) announce("Secret pocket found! A hidden crystal was waiting here.");
       ui.score.textContent = `Bonuses: ${session.bonuses}`;
       playSound(480 + session.bonuses * 35);
       return false;
@@ -511,25 +706,28 @@
   function updateSky(dt) {
     const s = scene;
     if (s.started) {
-      s.scroll += 235 * dt;
-      s.player.vy += 780 * dt;
+      s.scroll += 205 * dt;
+      s.player.vy = clamp(s.player.vy + SKY_GRAVITY * dt, SKY_MAX_RISE_SPEED, SKY_MAX_FALL_SPEED);
       s.player.y += s.player.vy * dt;
+      const targetRotation = clamp(s.player.vy / 780, -.34, .48);
+      s.player.rotation += (targetRotation - s.player.rotation) * Math.min(1, dt * 5);
       for (const gate of s.gates) {
         const x = gate.x - s.scroll;
         if (!gate.taken && Math.abs(x + 46 - s.player.x) < 38 &&
-            Math.abs(s.player.y - (gate.gapY + gate.gap / 2)) < gate.gap * .48) {
+            Math.abs(s.player.y - gate.starY) < 38) {
           gate.taken = true;
           s.skyBonuses += 1;
-          awardCurrency(gate.item === "skyStar" ? 9 : gate.item === "skyCheese" ? 6 : 4, "Sky treat");
-          awardXp(5);
+          awardCurrency(8, "Sky star");
+          awardXp(8);
           session.bonuses += 1;
+          ui.score.textContent = `Stars: ${s.skyBonuses} · Gates: ${s.score} / 8`;
           playSound(680);
         }
         if (!gate.passed && x + 96 < s.player.x) {
           gate.passed = true;
           s.score += 1;
           session.score = s.score;
-          ui.score.textContent = `Gates: ${s.score} / 8`;
+          ui.score.textContent = `Stars: ${s.skyBonuses} · Gates: ${s.score} / 8`;
           if (s.score >= 8) {
             completeLevel();
             return;
@@ -542,16 +740,12 @@
           return;
         }
       }
-      for (const hazard of s.hazards) {
-        const x = hazard.x - s.scroll;
-        if (x > -hazard.radius && x < W + hazard.radius &&
-            distance(s.player.x, s.player.y, x, hazard.y) < s.player.radius + hazard.radius - 6) {
-          failLevel(`A sky ${hazard.type === "skyRock" ? "rock" : "spike patch"} clipped your wings. Try another flight.`);
-          return;
-        }
-      }
-      if (s.player.y < 18 || s.player.y > H - 18) {
-        failLevel("The clouds got a little too close. Flap again and find your rhythm.");
+      if (s.player.y < 30) {
+        s.player.y = 30;
+        s.player.vy = Math.max(0, s.player.vy * .24);
+      } else if (s.player.y > H - 30) {
+        s.player.y = H - 30;
+        s.player.vy = Math.min(0, s.player.vy * .24);
       }
     }
   }
@@ -559,9 +753,13 @@
   function flap() {
     if (!playing || paused || currentLevel !== 2 || !scene) return;
     scene.started = true;
-    scene.player.vy = -320;
+    scene.player.vy = clamp(
+      scene.player.vy - SKY_FLAP_IMPULSE,
+      SKY_MAX_RISE_SPEED,
+      SKY_MIN_FLAP_SPEED
+    );
     ui.tapHint.hidden = true;
-    ui.stage.textContent = "Nice and steady—8 gates to go!";
+    ui.stage.textContent = "Nice and steady—collect the stars as you pass!";
     playSound(370);
   }
 
@@ -571,7 +769,12 @@
     if (!reducedMotion) s.fieldOffset += 22 * dt;
     s.hitCooldown = Math.max(0, s.hitCooldown - dt);
     const input = readDirection();
-    s.player.x = clamp(s.player.x + input.x * 310 * dt, 40, W - 40);
+    const targetVelocity = input.x * 310;
+    const response = Math.abs(input.x) > .12 ? 15 : 19;
+    s.player.vx += (targetVelocity - s.player.vx) * Math.min(1, response * dt);
+    s.player.x = clamp(s.player.x + s.player.vx * dt, 40, W - 40);
+    if ((s.player.x === 40 && s.player.vx < 0) || (s.player.x === W - 40 && s.player.vx > 0)) s.player.vx = 0;
+    if (Math.abs(input.x) > .12) s.player.direction = input.x < 0 ? -1 : 1;
     s.spawnIn -= dt;
     if (s.spawnIn <= 0) {
       const bad = Math.random() < .32;
@@ -634,6 +837,7 @@
     if (currentLevel === 2) awardAchievement("sky-hamster");
     persist();
     updateWallet();
+    document.getElementById("completeHamster").src = currentLevel === 1 ? spritePaths.l1Stand : "hamster/staying hamster.png";
     document.getElementById("completeTitle").textContent = ["", "Burrow explored!", "Sky trail complete!", "Harvest gathered!"][currentLevel];
     document.getElementById("completeCopy").textContent = currentLevel === 3
       ? "Every treat was caught and the little harvest is safe."
@@ -655,6 +859,7 @@
     window.cancelAnimationFrame(rafId);
     resetJoystick();
     updateWallet();
+    document.getElementById("failedHamster").src = currentLevel === 1 ? spritePaths.l1Underground1 : "hamster/staying hamster.png";
     document.getElementById("failedCopy").textContent = message;
     showView("failed");
   }
@@ -668,89 +873,167 @@
   }
 
   function drawBurrow() {
-    const dirtTop = 152;
-    const colors = ["#9a6038", "#a76b3d", "#8d5734", "#b47742"];
     const p = scene.player;
-    const sky = context.createLinearGradient(0, 0, 0, dirtTop + 40);
-    sky.addColorStop(0, "#f7e8c9");
-    sky.addColorStop(1, "#e5cb9e");
-    context.fillStyle = sky;
+    const surface = context.createLinearGradient(0, 0, 0, 220);
+    surface.addColorStop(0, "#f5e8cb");
+    surface.addColorStop(.68, "#e7d0a6");
+    surface.addColorStop(1, "#6d5139");
+    context.fillStyle = surface;
     context.fillRect(0, 0, W, H);
-    context.fillStyle = "#83a66e";
-    context.fillRect(0, dirtTop - 14, W, 26);
-    context.fillStyle = "#aec27c";
-    context.fillRect(0, dirtTop - 14, W, 7);
-    for (let x = 0; x < W; x += 22) {
-      context.fillStyle = x % 2 ? "#72945f" : "#91ad72";
+    const caveShade = context.createLinearGradient(0, 160, 0, H);
+    caveShade.addColorStop(0, "rgba(102,68,44,.12)");
+    caveShade.addColorStop(.32, "rgba(51,39,31,.45)");
+    caveShade.addColorStop(1, "rgba(35,31,29,.82)");
+    context.fillStyle = caveShade;
+    context.fillRect(0, 154, W, H - 154);
+    for (let x = 34; x < W; x += 116) {
+      const rootY = 156 + (x % 5) * 8;
+      context.strokeStyle = "rgba(117,91,55,.21)";
+      context.lineWidth = 3;
       context.beginPath();
-      context.ellipse(x + 5, dirtTop - 10, 8, 4, -.35, 0, Math.PI * 2);
-      context.fill();
+      context.moveTo(x, 145);
+      context.bezierCurveTo(x + 15, rootY + 25, x - 8, rootY + 58, x + 7, rootY + 81);
+      context.stroke();
     }
-    for (let row = 0; row < scene.rows; row += 1) {
-      for (let col = 0; col < scene.cols; col += 1) {
-        if (!scene.dirt[row][col]) continue;
-        const x = col * 32;
-        const y = dirtTop + row * 32;
-        context.fillStyle = colors[(row * 3 + col * 7) % colors.length];
-        context.fillRect(x, y, 32, 32);
-        context.fillStyle = "rgba(255,218,156,.16)";
-        context.fillRect(x + 4 + (col % 4) * 3, y + 6 + (row % 3) * 5, 3, 2);
-        context.fillStyle = "rgba(72,40,26,.17)";
-        context.fillRect(x + 21 - (row % 3) * 4, y + 24 - (col % 4) * 3, 4, 3);
-        context.strokeStyle = "rgba(79,45,29,.17)";
-        context.strokeRect(x + .5, y + .5, 31, 31);
-      }
-    }
-    context.fillStyle = "rgba(255,218,156,.12)";
-    context.fillRect(0, dirtTop + 120, W, 3);
-    if (scene.hasKey) drawSprite("burrowDoor", 792, 460, 130, 110);
-    else {
-      context.fillStyle = "#754a2e";
-      context.fillRect(813, 475, 76, 86);
-      context.fillStyle = "#d5ab66";
-      context.fillRect(822, 483, 58, 72);
-      context.fillStyle = "#5b3e28";
-      context.beginPath();
-      context.arc(872, 521, 4, 0, Math.PI * 2);
-      context.fill();
-      context.fillStyle = "#fff1bd";
-      context.font = "bold 17px Georgia";
-      context.textAlign = "center";
-      context.fillText("KEY", 851, 577);
-    }
+    const lantern = context.createRadialGradient(p.x, p.y, 14, p.x, p.y, 235);
+    lantern.addColorStop(0, "rgba(255,222,157,.16)");
+    lantern.addColorStop(1, "rgba(255,211,137,0)");
+    context.fillStyle = lantern;
+    context.fillRect(0, 144, W, H - 144);
+    context.drawImage(scene.soilCanvas, 0, 0);
+
     scene.hazards.forEach((hazard) => {
-      drawSprite(hazard.type, hazard.x - 27, hazard.y - 25, 54, 50);
+      const covered = isDirtAt(hazard.x, hazard.y);
+      context.fillStyle = covered ? "rgba(45,31,20,.2)" : "rgba(45,31,20,.13)";
+      context.beginPath();
+      context.ellipse(hazard.x, hazard.y + 16, 22, 7, 0, 0, Math.PI * 2);
+      context.fill();
+      drawSprite(hazard.type, hazard.x - 27, hazard.y - 25, 54, 50, covered ? .94 : 1);
     });
     scene.items.forEach((item) => {
-      drawSprite(item.type, item.x - 17, item.y - 19, 34, 38);
+      const covered = isDirtAt(item.x, item.y);
+      const bob = covered || reducedMotion ? 0 : Math.sin(elapsedTime * 3.2 + item.x) * 3;
+      const halo = covered ? 18 : 22 + Math.sin(elapsedTime * 4 + item.y) * 3;
+      context.fillStyle = item.secret
+        ? covered ? "rgba(113,211,211,.17)" : "rgba(113,211,211,.13)"
+        : covered ? "rgba(255,231,171,.2)" : "rgba(255,231,171,.13)";
+      context.beginPath();
+      context.arc(item.x, item.y + bob, halo, 0, Math.PI * 2);
+      context.fill();
+      drawSprite(item.type, item.x - 17, item.y - 19 + bob, 34, 38);
       if (item.type === "key" && !scene.hasKey) {
-        context.strokeStyle = "rgba(255,239,165,.65)";
+        context.strokeStyle = "rgba(255,239,165,.68)";
+        context.lineWidth = 2;
         context.beginPath();
-        context.arc(item.x, item.y, 25 + Math.sin(elapsedTime * 4) * 3, 0, Math.PI * 2);
+        context.arc(item.x, item.y + bob, 26 + Math.sin(elapsedTime * 4) * 4, 0, Math.PI * 2);
         context.stroke();
       }
     });
-    scene.particles.forEach((particle) => {
-      context.globalAlpha = Math.min(1, particle.life * 2);
-      context.fillStyle = "#e8c48c";
+    if (scene.hasKey) {
+      const doorReveal = reducedMotion ? 1 : clamp(scene.doorOpenTime, 0, 1);
+      const doorGlow = context.createRadialGradient(855, 520, 6, 855, 520, 115);
+      doorGlow.addColorStop(0, `rgba(255,218,132,${.16 + doorReveal * .38})`);
+      doorGlow.addColorStop(1, "rgba(255,218,132,0)");
+      context.fillStyle = doorGlow;
+      context.fillRect(735, 405, 240, 205);
+      drawSprite("burrowDoor", 792, 460, 130, 110, doorReveal);
+    }
+    else {
+      context.fillStyle = "#563c2b";
       context.beginPath();
-      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+      context.moveTo(808, 565);
+      context.lineTo(808, 516);
+      context.quadraticCurveTo(808, 474, 852, 474);
+      context.quadraticCurveTo(896, 474, 896, 516);
+      context.lineTo(896, 565);
+      context.closePath();
       context.fill();
+      context.fillStyle = "#d5ab66";
+      context.beginPath();
+      context.moveTo(818, 565);
+      context.lineTo(818, 517);
+      context.quadraticCurveTo(818, 486, 852, 486);
+      context.quadraticCurveTo(886, 486, 886, 517);
+      context.lineTo(886, 565);
+      context.closePath();
+      context.fill();
+      context.fillStyle = "#5b3e28";
+      context.beginPath();
+      context.arc(873, 527, 4, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#fff1bd";
+      context.font = "bold 15px Georgia";
+      context.textAlign = "center";
+      context.fillText("SEALED", 852, 587);
+    }
+
+    scene.particles.forEach((particle) => {
+      const alpha = clamp(particle.life / particle.maxLife, 0, 1);
+      context.globalAlpha = alpha;
+      if (particle.kind === "dust") {
+        context.fillStyle = "rgba(244,215,169,.72)";
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.size * (1.7 - alpha * .5), 0, Math.PI * 2);
+        context.fill();
+      } else {
+        context.save();
+        context.translate(particle.x, particle.y);
+        context.rotate(particle.rotation);
+        context.fillStyle = particle.color;
+        context.beginPath();
+        context.moveTo(-particle.size, -particle.size * .6);
+        context.lineTo(particle.size * .8, -particle.size);
+        context.lineTo(particle.size, particle.size * .7);
+        context.lineTo(-particle.size * .4, particle.size);
+        context.closePath();
+        context.fill();
+        context.restore();
+      }
       context.globalAlpha = 1;
     });
-    const input = readDirection();
-    const moving = Math.abs(input.x) + Math.abs(input.y) > .12;
-    const frame = reducedMotion ? 0 : Math.floor(elapsedTime * 12) % 2;
-    const spriteName = moving && frame && p.y > dirtTop
-      ? "burrowDigger"
-      : moving ? (p.direction < 0 ? "runningLeft" : "runningRight") : "burrowHamster";
-    drawSprite(spriteName, p.x - 27, p.y - 29, 54, 58);
-    if (p.y >= dirtTop) {
-      context.fillStyle = "rgba(63,39,26,.12)";
+    scene.pickups.forEach((pickup) => {
+      const alpha = clamp(pickup.life / .65, 0, 1);
+      context.globalAlpha = alpha;
+      context.strokeStyle = pickup.type === "gem" ? "#a4e7df" : "#ffe7a4";
+      context.lineWidth = 2;
       context.beginPath();
-      context.ellipse(p.x, p.y + 22, 23, 5, 0, 0, Math.PI * 2);
+      context.arc(pickup.x, pickup.y, 16 + (1 - alpha) * 21, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = "#fff5cf";
+      context.font = "bold 17px Georgia";
+      context.textAlign = "center";
+      context.fillText("+", pickup.x, pickup.y - 18);
+      context.globalAlpha = 1;
+    });
+    drawBurrowHamster(p);
+    if (p.y >= 152) {
+      context.fillStyle = "rgba(42,31,23,.28)";
+      context.beginPath();
+      context.ellipse(p.x, p.y + 22, 24, 6, 0, 0, Math.PI * 2);
       context.fill();
     }
+  }
+
+  function drawBurrowHamster(player) {
+    const walking = player.state === BURROW_STATE.WALKING;
+    const frame = walking && !reducedMotion ? Math.floor(player.animationTime * 6) % 2 : 0;
+    const sprite = walking ? frame ? "l1Walk2" : "l1Walk1" : "l1Stand";
+    const width = walking ? 69 : 68;
+    const height = walking ? 72 : 74;
+    drawSpriteCentered(sprite, player.x, player.y, width, height, player.direction < 0);
+  }
+
+  function drawSpriteCentered(name, centerX, centerY, maxWidth, maxHeight, mirrored = false) {
+    const image = sprites[name];
+    if (!image || !image.complete || !image.naturalWidth) return false;
+    const scale = Math.min(maxWidth / image.naturalWidth, maxHeight / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    const x = centerX - width / 2;
+    const y = centerY - height / 2;
+    return mirrored
+      ? drawSpriteMirrored(name, x, y, width, height)
+      : drawSprite(name, x, y, width, height);
   }
 
   function drawSky() {
@@ -786,18 +1069,18 @@
       const lowerTop = gate.gapY + gate.gap;
       drawPipe(x, 0, 78, upperHeight, true);
       drawPipe(x, lowerTop, 78, H - lowerTop, false);
-      if (!gate.taken) drawSprite(gate.item, x + 17, gate.gapY + gate.gap / 2 - 20, 42, 42);
+      if (!gate.taken) drawSprite(gate.item, x + 17, gate.starY - 21, 42, 42);
     }
-    for (const hazard of s.hazards) {
-      const x = hazard.x - s.scroll;
-      if (x > -70 && x < W + 70) drawSprite(hazard.type, x - 30, hazard.y - 27, 60, 54);
-    }
-    const wingLift = reducedMotion || !s.started ? 0 : Math.sin(elapsedTime * 17) * 3;
-    drawSprite("skyHamster", s.player.x - 36, s.player.y - 34 + wingLift, 72, 68);
+    const wingLift = reducedMotion || !s.started ? 0 : Math.sin(elapsedTime * 12) * 2.5;
+    context.save();
+    context.translate(s.player.x, s.player.y + wingLift);
+    if (!reducedMotion) context.rotate(s.player.rotation);
+    drawSprite("skyHamster", -36, -34, 72, 68);
+    context.restore();
     context.fillStyle = "#70543c";
     context.font = "bold 16px Trebuchet MS";
     context.textAlign = "right";
-    context.fillText(`GATES  ${s.score} / 8`, W - 24, 34);
+    context.fillText(`STARS ${s.skyBonuses}  ·  GATES ${s.score} / 8`, W - 24, 34);
   }
 
   function drawPipe(x, y, width, height, upper) {
@@ -848,10 +1131,10 @@
       context.quadraticCurveTo(x + 7, y + 17, x + 2, y);
       context.stroke();
     }
-    const direction = readDirection().x;
-    if (direction) s.player.direction = direction < 0 ? -1 : 1;
-    const hamster = direction ? (s.player.direction < 0 ? "runningLeft" : "runningRight") : "harvestHamster";
-    drawSprite(hamster, s.player.x - 35, s.player.y - 62, 70, 76);
+    const walking = Math.abs(s.player.vx) > 16;
+    const bob = walking && !reducedMotion ? Math.sin(elapsedTime * 11) * 2.5 : 0;
+    if (s.player.direction < 0) drawSpriteMirrored("harvestHamster", s.player.x - 35, s.player.y - 62 + bob, 70, 76);
+    else drawSprite("harvestHamster", s.player.x - 35, s.player.y - 62 + bob, 70, 76);
     for (const item of s.falling) {
       drawSprite(item.image, item.x - item.size / 2, item.y - item.size / 2, item.size, item.size);
     }

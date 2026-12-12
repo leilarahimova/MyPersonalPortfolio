@@ -29,8 +29,8 @@ This is a static site and does not require a build step. In the repository setti
 - `hamster/` - hamster poses, separate left- and right-facing game sprites, wheel illustrations, the HEIC master rim, and its centered transparent PNG web render
 - `myhamster/` - original hamster photos and optimized JPEGs used by the kingdom stories, including the off-duty resting photo
 - `css/classified-hamster.css` - page-specific warm styling for the hamster kingdom and HamGame invitation
-- `css/hamgame.css` and `js/hamgame.js` - responsive HamGame interface, canvas adventures, virtual joystick and keyboard controls, saved progression, achievements, and store
-- `hamstergame/sprites/` - extracted, individual gameplay and shop sprite crops; raw source sheets are not used in the runtime
+- `css/hamgame.css` and `js/hamgame.js` - responsive HamGame interface, winding world map, organic Level 1 burrows with animated sheet-derived hamster poses, rewarding star-collecting pipe flights, consistent mirrored Level 3 movement, virtual joystick and keyboard controls, saved progression, achievements, and store
+- `hamstergame/sprites/` - extracted, individual gameplay and shop sprite crops, including transparent Level 1 hamster animation frames; raw source sheets are not used in the runtime
 - `project 1,2,3/` - project photos, including optimized browser-ready JPEGs for the Hour of AI & Code and EV3 Robotics images
 - `memories/` - optimized browser-ready JPEGs for the supplied memory photos
 

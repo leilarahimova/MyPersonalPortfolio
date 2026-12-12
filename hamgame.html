@@ -12,7 +12,7 @@
   <main class="hamgame" id="hamGame">
     <header class="game-topbar">
       <a class="game-brand" href="hamster.html" aria-label="Return to My Hamster page">
-        <img src="hamster/running hamster.png" alt="" width="58" height="48">
+        <img src="hamstergame/sprites/l1-stand.png" alt="" width="58" height="48">
         <span><strong>HamGame</strong><small>A tiny kingdom adventure</small></span>
       </a>
       <div class="game-wallet" aria-label="Player stats">
@@ -30,26 +30,42 @@
 
     <section class="view view--map" id="mapView" aria-labelledby="mapTitle">
       <div class="map-heading">
-        <p class="eyebrow">WELCOME TO THE BURROW</p>
-        <h1 id="mapTitle">Choose your next adventure</h1>
-        <p>Every little journey earns treats, treasure, and a place in the kingdom.</p>
+        <p class="eyebrow">A MAP FOUND BENEATH THE MEADOW</p>
+        <h1 id="mapTitle">The Burrow Kingdom</h1>
+        <p>Follow the lantern trail. Some paths only appear when you're ready.</p>
       </div>
       <div class="world-map">
-        <div class="map-trail" aria-hidden="true"></div>
-        <button class="level-card level-card--one" type="button" data-open-level="1">
-          <span class="level-card__badge">01</span><span class="level-card__emoji" aria-hidden="true">⛏️</span>
-          <strong>Burrow Below</strong><small>Dig to the exit door</small><span class="level-card__state" data-level-state="1"></span>
+        <svg class="map-paths" viewBox="0 0 1080 420" preserveAspectRatio="none" aria-hidden="true">
+          <path class="map-path-shadow" d="M92 282 C168 300 183 204 273 217 S379 333 481 280 S604 147 702 201 S803 318 913 260" />
+          <path class="map-path-main" d="M92 282 C168 300 183 204 273 217 S379 333 481 280 S604 147 702 201 S803 318 913 260" />
+          <path class="map-path-secret" d="M278 220 C339 166 383 130 450 143 S533 210 578 226" />
+          <circle class="path-lantern" cx="184" cy="250" r="5" />
+          <circle class="path-lantern" cx="388" cy="301" r="4" />
+          <circle class="path-lantern" cx="622" cy="177" r="5" />
+          <circle class="path-lantern" cx="812" cy="295" r="4" />
+        </svg>
+        <span class="map-landmark landmark--hill" aria-hidden="true"></span>
+        <span class="map-landmark landmark--mushroom" aria-hidden="true">🍄</span>
+        <span class="map-landmark landmark--treasure" aria-hidden="true">✦</span>
+        <span class="map-signpost" aria-hidden="true">OLD ROOT ROAD <i>↗</i></span>
+        <span class="map-secret-note" aria-hidden="true">something glimmers below…</span>
+        <button class="map-location map-location--one" type="button" data-open-level="1">
+          <span class="location-art location-art--burrow" aria-hidden="true"><i></i><b>✦</b></span>
+          <span class="location-label"><small>01 · FIRST TRAIL</small><strong>Burrow Below</strong><em data-level-state="1"></em></span>
         </button>
-        <button class="level-card level-card--two" type="button" data-open-level="2">
-          <span class="level-card__badge">02</span><span class="level-card__emoji" aria-hidden="true">🪽</span>
-          <strong>Cloudberry Skies</strong><small>Flap through the clouds</small><span class="level-card__state" data-level-state="2"></span>
+        <button class="map-location map-location--two" type="button" data-open-level="2">
+          <span class="location-art location-art--clouds" aria-hidden="true"><i>☁</i><b>✧</b><span></span></span>
+          <span class="location-label"><small>02 · ABOVE THE ROOTS</small><strong>Cloudberry Skies</strong><em data-level-state="2"></em></span>
+          <span class="location-fog" aria-hidden="true"></span>
         </button>
-        <button class="level-card level-card--three" type="button" data-open-level="3">
-          <span class="level-card__badge">03</span><span class="level-card__emoji" aria-hidden="true">🌾</span>
-          <strong>Harvest Hop</strong><small>Catch treats, dodge trouble</small><span class="level-card__state" data-level-state="3"></span>
+        <button class="map-location map-location--three" type="button" data-open-level="3">
+          <span class="location-art location-art--harvest" aria-hidden="true"><i>♨</i><b>✧</b><span></span></span>
+          <span class="location-label"><small>03 · THE GOLDEN PATCH</small><strong>Harvest Hop</strong><em data-level-state="3"></em></span>
+          <span class="location-fog" aria-hidden="true"></span>
         </button>
-        <button class="level-card level-card--store" type="button" id="openStore">
-          <span class="level-card__emoji" aria-hidden="true">🏠</span><strong>HamStore</strong><small>Spend your Hamstreuro</small><span class="level-card__state">ALWAYS OPEN</span>
+        <button class="map-location map-location--store" type="button" id="openStore">
+          <span class="location-art location-art--store" aria-hidden="true">⌂<i>✦</i></span>
+          <span class="location-label"><small>TRAIL SUPPLIES</small><strong>HamStore</strong><em>ALWAYS OPEN</em></span>
         </button>
       </div>
       <section class="achievement-shelf" aria-labelledby="achievementHeading">
@@ -102,7 +118,7 @@
     <section class="view view--complete" id="completeView" aria-labelledby="completeTitle" hidden>
       <div class="complete-card">
         <span class="complete-burst" aria-hidden="true">✦</span>
-        <img src="hamster/staying hamster.png" alt="" width="110" height="95">
+        <img id="completeHamster" src="hamster/staying hamster.png" alt="" width="110" height="95">
         <p class="eyebrow">PAWSOME WORK</p><h1 id="completeTitle">Level complete!</h1>
         <p id="completeCopy">Your little explorer made it home.</p>
         <div class="reward-row"><span>⭐ XP earned <b id="rewardXp">0</b></span><span>🪙 Hamstreuro earned <b id="rewardCoins">0</b></span><span>🎁 Bonuses <b id="rewardBonuses">0</b></span></div>
@@ -116,7 +132,7 @@
 
     <section class="view view--failed" id="failedView" aria-labelledby="failedTitle" hidden>
       <div class="complete-card">
-        <span class="complete-fail" aria-hidden="true">🐹</span>
+        <img class="complete-fail" id="failedHamster" src="hamster/staying hamster.png" alt="" width="92" height="82">
         <p class="eyebrow">THAT'S PART OF THE ADVENTURE</p><h1 id="failedTitle">A little setback</h1>
         <p id="failedCopy">Take a breath and try again.</p>
         <div class="complete-actions">
